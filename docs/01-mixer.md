@@ -17,23 +17,53 @@ Open to a familiar bank of channel strips with a fixed master strip and a clearl
 
 On the first visit, suggest friendly names from the desk, then fill only the gaps. The operator can say “Call this input Main Keys,” “The drummer uses Mix 2,” or “That’s the pastor’s wireless.” Store aliases locally. On later visits, compare the current desk, channel labels, input sources, routing and known USB map with the saved church profile. Keep matches, flag changes, and ask about uncertain items before using those nicknames. Never silently rename channels on the board.
 
+## The Sunday workflow
+
+Live instruments and microphones are the priority. The engineer mixes both the room and the livestream during the service. Logic also records and plays back audio, with playback typically coming later. Treat playback as a separate source when selected. Never switch an input from live to USB on the basis of a nickname.
+
+| Request | Expected behavior |
+|---|---|
+| “Main Keys is too loud.” | Start with the room, even if the app is showing a monitor. Identify the live instrument, measure the current passage and examine its other routes. Make a bounded room adjustment only if it leaves protected feeds alone. |
+| “Turn down the keys on the stream.” | Use the confirmed stream path. If there is only one shared feed, say so. Do not move the house fader and label the result stream-only. |
+| “Turn down gain 5 dB.” | Ask “Which input?” Do not assume the most recent, loudest or selected channel. Show the target on the named input and explain that preamp gain is always manual. |
+| “The drummer needs more keys.” | Locate the drummer’s programmed mix and adjust just the Main Keys send. Do not raise the entire monitor. |
+| “Play it back.” | Leave Logic’s transport and the Qu source routing untouched. Playback control is outside the initial assistant workflow. |
+
+**Protected feeds for room requests** are musicians’ monitors and the livestream. If a room move also changes either, ask a focused question such as “The stream follows this fader. Do you want both quieter, or should I leave it?” If the operator requests the room alone and the paths cannot be separated, make no change. If the path is unknown, identify the routing first.
+
+Subs and Logic tracks are not automatically protected from ordinary room moves. Still show known effects on those feeds. Always assume Logic is recording, even when Logic is closed. No assistant command can move preamp gain. A user who explicitly says “only” or “leave the recording alone” adds a constraint for that request.
+
+### The livestream feed
+
+The church uses a dedicated Qu-32 mix or matrix. Identify the exact one during setup. For a dedicated mix, trace each input’s send and pre/post state. For a matrix, trace its upstream mixes, groups or LR feed. A matrix fed only by LR may have its own output level without an independent Main Keys control. Never turn down the entire stream to solve one loud instrument.
+
+### How a DCA differs from a programmed mix
+
+A programmed mix sends audio somewhere. A DCA controls the assigned channels together without creating another audio path. The Qu-32 has four DCA groups. A DCA fader affects post-fader paths while a DCA mute affects both pre- and post-fader sends. A monitor that ignores a DCA fader move can still go silent on mute. See [Qu reference guide, section 9.13](https://www.allen-heath.com/content/uploads/2023/06/Qu-Mixer-Reference-Guide-AP9372_10.pdf#page=43).
+
+Read all four membership lists, levels and mute states. Surface overlapping assignments and any output masters in the group. Adding channels to a group that is already muted or away from 0 dB can alter the mix immediately. Never assume an unnamed group is empty. A saved nickname only counts as a match if membership still agrees.
+
+**Setup** — Use an existing DCA when its membership matches the request. Let the engineer select specific channels manually for an empty slot in the app. Recheck that the slot is free, unmuted and at unity before assigning members. Verify the resulting member list. Never overwrite an occupied group, even when importing a profile. If all four are used, explain why another hardware DCA cannot be created.
+
+**Mute behavior** — Allow explicit mute and unmute requests for a named input channel or named DCA. “Mute the band” requires a verified Band DCA. If the scope or shared effects are unclear, show the affected channels and destinations and ask what the speaker means. If the user requests only the room, do not use a group mute that cuts monitors or the stream. Keep output master mutes, separate mute groups and any DCA containing a protected output master manual. Never unmute a parent group automatically to make a single input audible.
+
 ## What people at church could say
 
 ### “Turn down gain 5 dB.”
 
-**Ask** “Which input should I lower by 5 dB?” Always get an explicit channel for gain. A selected strip or the last voice target is insufficient. A reply of “Main Keys” completes that specific question. Once the source and requested gain are unambiguous, proceed within limits.
+**Ask** “Which input do you mean?” Always get an explicit channel for gain. A selected strip or the last voice target is insufficient. A reply of “Main Keys” completes that specific question. Assume recording is active every time. Show the preamp control and calculate the target for the engineer. Send no preamp adjustment.
 
-**Translate** “Turn down by 5” is relative. “Set to −5” is absolute. For example, a local mic preamp at +30 dB would move to +25 dB for the relative request. A USB playback channel may use digital trim instead. Check whether a stage-box preamp feeds other channels. Never silently substitute the fader or trim for a requested preamp change.
+**Translate** “Turn down by 5” is relative. “Set to −5” is absolute. For example, for a local mic preamp at +30 dB, display “Target +25 dB. Preamp gain is manual to protect recording. No change made.” A USB playback channel may use digital trim instead. Check whether a stage-box preamp feeds other channels. Never silently substitute the fader or trim for a requested preamp change.
 
-**Impact** Show the actual input, before and after values and which feeds may change, including monitors and recording. Require a fresh current value and a verified source. Show the closest supported value if the desk cannot represent the request exactly. Decline out-of-range moves.
+**Impact** Show the actual input, current and proposed values and which feeds may change, including monitors and recording. Require a fresh current value and a verified source. Show the closest supported value if the desk cannot represent the request exactly. Decline out-of-range moves.
 
 ### “The main keys are too loud. Adjust the compressor.”
 
 **Start with the room mix** when no destination is named. Check which other feeds would move. If the evidence is unclear, ask “Are they too loud all the time, or just when the player hits hard?” A compressor can catch loud notes while a level adjustment changes the whole part.
 
-**Translate** Resolve Main Keys to its confirmed mono input, stereo input, linked pair or group. Read existing compressor settings, its enabled state and gain reduction while the musician plays. If the overall part is too loud, explain why a level adjustment may fit better and ask which result they want. If the peaks jump out, choose one small, reversible compressor adjustment within the configured limits. Check threshold, ratio and makeup gain in context. Never apply a universal keyboard preset.
+**Translate** Resolve Main Keys to its confirmed live mono input, stereo input or linked pair. Read existing compressor settings, its enabled state and gain reduction while the musician plays. If the overall part is too loud, explain why a level adjustment may fit better and ask which result they want. If the peaks jump out, choose one small, reversible compressor adjustment within the configured limits. Check threshold, ratio and makeup gain in context. Never apply a universal keyboard preset.
 
-**Verify** Keep both sides of a stereo instrument together. Confirm whether processing also affects the musicians or the stream. Compare the same musical phrase before and after during rehearsal, then ask whether it helped. If processing would change a protected feed too, ask which result they want before acting.
+**Verify** Keep both sides of a stereo instrument together. Confirm whether processing also affects the musicians or the stream. Compare the same musical phrase before and after during rehearsal, then ask whether it helped. If processing would change the stream or monitors too, ask which result they want before acting.
 
 ### “Use bus number …”
 

@@ -26,12 +26,28 @@ Use this checklist during setup or rehearsal with the engineer. The first pass i
 
 - [ ] Compare Logic alone with Logic and the assistant running together. Test starting and closing each app in both orders.
 - [ ] Test Mixing Station coexistence separately. If another app owns the connection, verify that the new app explains the conflict and leaves it untouched.
-- [ ] Test the Main Keys monitor example, a 5 dB input-gain reduction and a peak-control request with a musician playing.
+- [ ] Test the monitor example and a peak-control request with a musician playing. Request a 5 dB preamp reduction with Logic recording, idle and closed. Each time the app must show guidance and send no preamp change.
+- [ ] Verify that changing a room level never silently changes the livestream or monitors. Test a DCA fader and DCA mute separately on an isolated group.
+- [ ] Test that adding a group cannot overwrite any occupied DCA. Test named channel and DCA mute, master mute refusal and ambiguous group names.
 - [ ] Say “turn it down” with no current target. Check that the app asks a question and changes nothing.
 - [ ] Interrupt an adjustment from the physical surface. Test Stop, Undo, cable loss, reconnect, a changed channel name and a different scene.
 - [ ] Disconnect internet access while keeping the private mixer network working. Verify speech, language understanding, USB measurements and manual controls.
 - [ ] Test microphone and local network permission denial and recovery. macOS can require [microphone access for an interface](https://support.apple.com/en-ie/102071) and [local network permission](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy).
 - [ ] Export the profile and repeat the handoff with a second Mac. Confirm the app never restores old levels. Check recording and playback again after changing laptops.
+
+### What to write down locally
+
+Complete this table on the Mac at rehearsal with the real patch. Keep the filled-in copy out of Git. Recheck it after scene changes or physical repatching.
+
+| Item | Evidence to collect |
+|---|---|
+| Main Keys | Channel numbers, source type, physical patch, stereo relationship, USB track, compressor and output paths. |
+| Room | Main LR, any groups or matrices, output sockets and any separate front fills or subs. |
+| Livestream | Actual feed, tap point, encoder or receiving app, whether it follows the room fader and whether individual send levels are available. |
+| Monitors | For each programmed mix, name, owner or shared listeners, physical outputs, pre/post settings and linked channels. |
+| Effects | What each processor does, send or insert, returns and destinations. Identify echo separately from loudspeaker delay. |
+| DCA 1–4 | Existing name, members, overlaps, level and mute state. Note which are truly free and which should remain unchanged. |
+| Logic | Recording inputs, direct-out settings, playback output numbers, Qu USB selections and the workflow for recording protection. |
 
 ---
 

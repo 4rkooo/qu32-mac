@@ -36,9 +36,22 @@ The test passes when the intended control moves, the audience and other monitor 
 - **People.** The church sound engineer is the primary operator. Anyone using the laptop can ask in ordinary language. No accounts, approval queue or engineer sign-off in the initial workflow.
 - **Interaction.** A full Mixing Station-style mixer with built-in English push-to-talk, typing and on-screen responses. No required ChatGPT Voice, Skydive or Mixing Station integration. The software should control the actual desk.
 - **Hardware.** The original Allen & Heath Qu-32, an M-series Mac, the existing USB-B to USB-C connection and a local network connection for reading and controlling the mixer.
-- **Vocabulary.** Main Keys is an input. “Bus number” means a programmed mix on this desk. The exact numbers and purposes come from the connected mixer and church setup.
+- **Sunday.** Prioritize live microphones and instruments, the room and a dedicated livestream mix or matrix. Playback usually comes later.
+- **Vocabulary.** Main Keys is a live input. “Bus number” means a programmed mix on this desk. The exact numbers and purposes come from the connected mixer and church setup.
 - **Audio.** Analyze individual USB channels continuously from the first release. Keep the music, speech, analysis and language model on the Mac. No API fees or internet requirement during operation.
-- **Actions.** Execute clear in-range requests immediately, including input gain and compression. Ask for missing details. Never adjust the mix autonomously. Phantom power, scene recall, repatching and shutdown stay manual.
-- **Targets.** Ask which input if a gain request omits it. Default general level complaints to the room mix. Ask when a protected feed would change.
+- **Actions.** Execute clear in-range requests immediately, including supported compression changes. Always assume Logic is recording. Only a person operates preamp gain. Ask for missing details. Never adjust the mix autonomously. Phantom power, scene recall, repatching and shutdown stay manual.
+- **Targets.** Ask which input if a gain request omits it. Default general level complaints to the room mix. Ask before a room change spills into monitors or the livestream.
+- **Groups.** Reuse existing DCAs. An engineer can manually configure free slots. Only named channels and named DCAs can be muted or unmuted through the assistant. Output master mutes are manual.
 - **Scope.** Work toward all remotely exposed controls. Protect Logic recording and playback. Test coexistence with Mixing Station on the same Mac, while remaining fully independent of it.
 - **Sharing.** Engineers take turns. Give each person the same installable app and a portable church profile. Remember matching nicknames and verify live state on every connection.
+
+## How the first build will prove the idea
+
+| Input to the app | First thing to prove | If unavailable |
+|---|---|---|
+| Network from the Qu-32 | Identify the desk, read the running mix and track physical edits. | Do not send changes. Keep the offline demonstration separate. |
+| USB from the same desk | Map the audio the Mac receives and measure each available source while Logic records and plays back. | Explain which measurements are missing. Leave the current patch intact. |
+| Operator’s microphone or keyboard | Turn English into one verified target, action and destination. | Ask for what is missing. Keep manual controls available when speech fails. |
+| Portable church profile | Recognize names like Main Keys and the drummer’s monitor on the next engineer’s Mac. | Use desk names and request identification for unresolved paths. |
+
+**First milestone** — Show the live Qu-32 alongside individual USB measurements without sending a single mix change. Build the first two-way adjustment on an isolated monitor send only after both views agree with the physical setup.
