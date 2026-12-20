@@ -6,6 +6,8 @@ Plan agreed · 20 December 2026 · Implementation and hardware testing are defer
 
 Give the sound engineer and volunteers a full mixer on their Mac that also understands ordinary English. In Codex Voice, a spoken mixer request should open the app alongside the conversation. Codex then uses the visible controls and reads back the result. A person can name a control precisely or describe what sounds wrong. The app reads the desk, works out which sound and destination they mean, changes the right control and reports what actually happened. The engineer can always take over at the console. The first hardware test will compare the desk’s current settings with individual USB audio tracks while Logic runs.
 
+![Dark mixer layout with Main Keys selected for the drummer’s mix](docs/images/dark-mixer.png)
+
 ## Read the plan
 
 | Chapter | What it covers |
@@ -34,7 +36,7 @@ The test passes when the intended control moves, the audience and other monitor 
 ## What we agreed on
 
 - **People.** The church sound engineer is the primary operator. Anyone using the laptop can ask in ordinary language. No accounts, approval queue or engineer sign-off in the initial workflow.
-- **Interaction.** From Codex Voice, open or reuse the visible Qu-32 side window and operate it without a separate launch command. The standalone mixer also has built-in English push-to-talk and typing. No dependency on Skydive or Mixing Station.
+- **Interaction.** Use a dark, Mixing Station-style console in both the full and compact views. From Codex Voice, open or reuse the visible Qu-32 side window and operate it without a separate launch command. The standalone mixer also has built-in English push-to-talk and typing. No dependency on Skydive or Mixing Station.
 - **Hardware.** The original Allen & Heath Qu-32, an M-series Mac, the existing USB-B to USB-C connection and a local network connection for reading and controlling the mixer.
 - **Sunday.** Prioritize live microphones and instruments, the room and a dedicated livestream mix or matrix. Playback usually comes later.
 - **Vocabulary.** Main Keys is a live input. “Bus number” means a programmed mix on this desk. The exact numbers and purposes come from the connected mixer and church setup.

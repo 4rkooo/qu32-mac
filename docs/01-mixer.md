@@ -17,7 +17,7 @@
 
 ### How it should feel
 
-Keep the conversation visible and the mixer in a compact, resizable Mac window alongside it. Remember the user’s chosen window position. Keep Codex Voice active while the mixer opens, with no second listening microphone in the mixer app. Show the active destination, target strip, live meter, numeric level, most recent result, **Stop Assistant** and **Undo** without scrolling. The engineer can expand to the full mixer or take over at the desk.
+Keep the conversation visible and the mixer in a compact, resizable dark Mac window alongside it. Use the same faders, meter colors, channel names and active mix selector as in the full view. Remember the user’s chosen window position. Keep Codex Voice active while the mixer opens, with no second listening microphone in the mixer app. Show the active destination, target strip, live meter, numeric level, most recent result, **Stop Assistant** and **Undo** without scrolling. The engineer can expand to the full mixer or take over at the desk.
 
 ### One-time setup on each Mac
 
@@ -35,6 +35,10 @@ Keep the conversation visible and the mixer in a compact, resizable Mac window a
 Automatic skill selection, launching and positioning the window, and completing a spoken command without a focus interruption are acceptance tests for the future build. The design assumes a separate native Mac window alongside Codex. It does not require embedding the mixer inside the Codex interface.
 
 ## A full mixer with voice built in
+
+**Use dark mode by default in both windows.** Follow the familiar [Mixing Station mixer layout](https://mixingstation.app/docs/mixing/) and its [layer and sends-on-faders workflow](https://mixingstation.app/ms-docs/layers/). Use charcoal strips with color-coded channel names, small EQ displays, distinct mute and solo states, vertical signal meters, calibrated faders and numeric dB readouts. Red marks an active mute. A bright outline and text identify the selected strip. Every state should also be legible without relying on color.
+
+Place mix destinations on the right and layer tabs along the bottom. Keep the selected mix name and master strip visible while changing layers. The compact Codex view shows fewer strips at the same readable scale, centered on the current target. Opening the full window preserves the destination, selection and command history. Changing the window size never changes a desk parameter.
 
 Open to a familiar bank of channel strips with a fixed master strip and a clearly labeled destination. Keep the command bar in reach on every page. The proposed default is silent, on-screen replies so the app adds no sound to the service. A volunteer can say “less keys in the room” from any screen without finding the right bank first.
 
