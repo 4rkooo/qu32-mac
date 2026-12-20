@@ -9,6 +9,7 @@ public struct QuStream {
     private static let buses = [1, 2, 3, 4, 5, 7, 9, 0]
     public private(set) var snapshot = QuSnapshot()
 
+    private(set) var meterSequence: UInt = 0
     private var sysex: [UInt8] = []
     private var running: UInt8?
     private var key: UInt8?
@@ -93,6 +94,9 @@ public struct QuStream {
             var reads = channels.map { prefix + [0x01, UInt8($0), 0xf7] }
             reads.append(prefix + [0x12, 1, 0xf7])
             return reads
+        case 0x13 where snapshot.isSynced:
+            snapshot.readMeters(payload)
+            meterSequence &+= 1
         case 0x02 where !payload.isEmpty:
             let id = payload.first!
             let bytes = payload.dropFirst().prefix(while: { $0 != 0 })

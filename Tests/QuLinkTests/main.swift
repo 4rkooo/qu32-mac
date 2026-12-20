@@ -66,5 +66,49 @@ _ = stream.receive(level(0x20, 0x72))
 check(stream.snapshot.faders[1] == 5 && stream.snapshot.rawFaders[1] == 114, "track physical edits")
 let recalled = stream.receive([0xc3, 1])
 check(!stream.snapshot.isSynced && stream.snapshot.names.isEmpty && recalled == [QuStream.stateRequest], "invalidate on recall")
+// Qu-32 layout (protocol pp. 11–12). The non-contiguous last eight
+// inputs and several seven-byte group boundaries catch indexing mistakes.
+var words = [Int](repeating: 0, count: 754)
+words[0] = 0x7c80 // Official -3.5 dB example
+words[2] = 0x8160
+words[8] = 0x7f00
+words[230] = 0x8000
+words[240] = 0x8100 // ST1 L, must not be used for 25
+words[320] = 0x6c00
+words[390] = 0x6c80
+words[405] = 0x7f40 // Mix 1
+words[445] = 0x7e00 // Mix 5 L
+words[455] = 0x7f00 // Mix 5 R
+words[515] = 0x7900 // LR R
+
+func pack(_ words: [Int]) -> [UInt8] {
+    let bytes = words.flatMap { [UInt8($0 >> 8), UInt8($0 & 255)] }
+    var packed: [UInt8] = []
+    for start in stride(from: 0, to: bytes.count, by: 7) {
+        let block = bytes[start..<min(start + 7, bytes.count)]
+        var highBits: UInt8 = 0
+        for (i, b) in block.enumerated() where b >= 128 { highBits |= 64 >> i }
+        packed.append(highBits)
+        packed.append(contentsOf: block.map { $0 & 0x7f })
+    }
+    return packed
+}
+
+let packed = pack(words)
+let meterReport = frame([0x13] + packed)
+var meterStream = QuStream()
+meterStream.receive(identity + endSync)
+meterStream.receive(Array(meterReport.prefix(800)))
+check(meterStream.snapshot.meters.isEmpty, "no partial meter report")
+meterStream.receive([0xfe] + Array(meterReport.dropFirst(800)))
+let reading = meterStream.snapshot
+check(reading.meters[1] == -3.5 && reading.meters[24] == 0, "Q7.8 dB and zero offset")
+check(reading.meters.count == 32 && reading.meters[25] == -20 && reading.meters[32] == -19.5, "Qu-32 meter bank offsets")
+check(reading.postCompressorMeters[1] == 1.375 && reading.gainReductionMeters[1] == -1, "compressor taps")
+check(reading.masterMeters[1] == -0.75 && reading.masterMeters[5] == -1 && reading.masterMeters[0] == -7, "mono and stereo mix peaks")
+meterStream.receive(frame([0x13, 0x20, 0x7c, 0]))
+check(meterStream.snapshot.meters.isEmpty && meterStream.snapshot.masterMeters.isEmpty, "discard truncated meter frames")
+meterStream.receive(frame([2, 0x23] + [UInt8](repeating: 65, count: 10_000)) + level(0x23, 0x62))
+check(meterStream.snapshot.names.isEmpty && meterStream.snapshot.faders[4] == 0, "recover from an overlong SysEx message")
 print("QuLink: \(checks - failures)/\(checks) checks passed")
 if failures > 0 { exit(1) }
