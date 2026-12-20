@@ -2,9 +2,9 @@
 
 **A standalone mixer with built-in voice control for the church**
 
-Planning stage · No mixer software has been built or tested yet.
+Plan agreed · 20 December 2026 · Implementation and hardware testing are deferred.
 
-Give the sound engineer and volunteers a full mixer on their Mac that also understands ordinary English. A person can name a control precisely or describe what sounds wrong. The app reads the desk, works out which sound and destination they mean, changes the right control and reports what actually happened. The engineer can always take over at the console.
+Give the sound engineer and volunteers a full mixer on their Mac that also understands ordinary English. A person can name a control precisely or describe what sounds wrong. The app reads the desk, works out which sound and destination they mean, changes the right control and reports what actually happened. The engineer can always take over at the console. The first hardware test will compare the desk’s current settings with individual USB audio tracks while Logic runs.
 
 ## Read the plan
 
@@ -34,12 +34,12 @@ The test passes when the intended control moves, the audience and other monitor 
 ## What we agreed on
 
 - **People.** The church sound engineer is the primary operator. Anyone using the laptop can ask in ordinary language. No accounts, approval queue or engineer sign-off in the initial workflow.
-- **Interaction.** A full Mixing Station-style mixer with built-in English push-to-talk, typing and on-screen responses. No required ChatGPT Voice, Skydive or Mixing Station integration. The software should control the actual desk.
+- **Interaction.** A full Mixing Station-style mixer with built-in English push-to-talk and typing. No required ChatGPT Voice, Skydive or Mixing Station integration. The software should control the actual desk.
 - **Hardware.** The original Allen & Heath Qu-32, an M-series Mac, the existing USB-B to USB-C connection and a local network connection for reading and controlling the mixer.
 - **Sunday.** Prioritize live microphones and instruments, the room and a dedicated livestream mix or matrix. Playback usually comes later.
 - **Vocabulary.** Main Keys is a live input. “Bus number” means a programmed mix on this desk. The exact numbers and purposes come from the connected mixer and church setup.
-- **Audio.** Analyze individual USB channels continuously from the first release. Keep the music, speech, analysis and language model on the Mac. No API fees or internet requirement during operation.
-- **Actions.** Execute clear in-range requests immediately, including supported compression changes. Always assume Logic is recording. Only a person operates preamp gain. Ask for missing details. Never adjust the mix autonomously. Phantom power, scene recall, repatching and shutdown stay manual.
+- **Audio.** Analyze individual USB channels continuously from the first release. Keep the music, speech, analysis and language model on the Mac. Allow a one-time model download during installation. No API fees or internet requirement during operation.
+- **Actions.** Execute clear in-range requests immediately, using small steps. Always assume Logic is recording. Preamp gain, digital trim and any compressor that affects the stream are manual only. Ask for missing details. Never adjust the mix autonomously. Phantom power, scene recall, repatching and shutdown stay manual.
 - **Targets.** Ask which input if a gain request omits it. Default general level complaints to the room mix. Ask before a room change spills into monitors or the livestream.
 - **Groups.** Reuse existing DCAs. An engineer can manually configure free slots. Only named channels and named DCAs can be muted or unmuted through the assistant. Output master mutes are manual.
 - **Scope.** Work toward all remotely exposed controls. Protect Logic recording and playback. Test coexistence with Mixing Station on the same Mac, while remaining fully independent of it.
