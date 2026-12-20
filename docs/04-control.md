@@ -26,7 +26,7 @@ If local speech or the language model is unavailable, exact typed commands and t
 
 ## Immediate control without approval prompts
 
-**A clear, supported request changes the live desk immediately within limits.** Always assume recording is active. Preamp gain, digital trim, compression that affects the livestream, output master mutes, DCA membership, phantom power, scene recall, repatching and shutdown require manual operation where supported. There are no user roles, approval screens or second-person checks. A clarification supplies a missing fact. It never becomes a routine “Are you sure?” step. Continuous analysis answers requests. It does not ride levels, fix the mix in the background or announce unsolicited suggestions.
+**A clear, supported request changes the live desk immediately within limits.** Always assume recording is active. Preamp gain, digital trim, compression that affects the livestream, output master mutes, DCA membership, phantom power, scene recall, repatching and shutdown require manual operation where supported. The mixer adds no user roles, approval screens or second-person checks. Codex and macOS permissions apply separately. A clarification supplies a missing fact. It never becomes a routine “Are you sure?” step. Continuous analysis answers requests. It does not ride levels, fix the mix in the background or announce unsolicited suggestions.
 
 ### Proposed rules for rehearsal
 
@@ -44,7 +44,7 @@ Test the proposed numerical limits with isolated outputs. They cannot guarantee 
 
 Check limits after conversion through the [Qu fader and send tables](https://www.allen-heath.com/content/uploads/2023/06/Qu_MIDI_Protocol_V1.9.pdf#page=13). Track the combined effect of gain, group, channel, send and master changes on each known path. Do not stack individually allowed moves past a destination’s limit. If that effect is uncertain, stop and identify the shared controls.
 
-For other supported operations, define the target type, allowed range, step size, cumulative limit and recovery behavior before exposing the operation to language control. Enforce these limits in code independently of the language model. A keyboard command and a spoken command cannot bypass the rules by alternating.
+For other supported operations, define the target type, allowed range, step size, cumulative limit and recovery behavior before exposing the operation to language control. Enforce these limits in code independently of the language model. Apply one shared set of limits across Codex, local voice and typed commands. In the compact side window expose only assistant-allowed actions. Test that a manual-only request cannot be completed by clicking an unrestricted widget. Do not rely on recognizing whether a mouse click came from a human.
 
 ### When things go wrong
 

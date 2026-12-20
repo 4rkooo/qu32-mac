@@ -2,6 +2,38 @@
 
 [Overview](../README.md) · [Next](02-hardware.md)
 
+## Codex Voice with the mixer beside it
+
+**Start in a fresh Codex voice conversation on the Mac.** With the mixer closed, say “Give the drummer a little more Main Keys.” Codex should recognize a live mixing request, open the Qu-32 app beside the conversation and use its visible controls. No separate “open the mixer” instruction, app switching, repository selection or repeated command should be needed after setup.
+
+![Illustration of Codex Voice beside the Qu-32 monitor send](images/codex-side-window.png)
+
+| Codex conversation | Qu-32 side window |
+|---|---|
+| “Give the drummer a little more Main Keys.” | Open or reveal the existing window. Show **Connecting**, then the verified desk, profile and live mix. Connecting alone sends no mix change. |
+| Codex submits the request in the visible command bar. | Show **Main Keys → Drummer’s monitor**, the current send, its proposed change and any shared destinations. Highlight the exact strip and adjust once if allowed. |
+| “Main Keys went up half a decibel in the drummer’s monitor. The room stayed the same.” | Show the before and after values and **Verified** only when confirmed by the desk. This example assumes a supported half-decibel step and an isolated path. |
+| “A bit more.” Then “Undo that.” | Reuse the same verified send while context is current. Undo only the second change. Stop if the engineer has moved it by hand. |
+
+### How it should feel
+
+Keep the conversation visible and the mixer in a compact, resizable Mac window alongside it. Remember the user’s chosen window position. Keep Codex Voice active while the mixer opens, with no second listening microphone in the mixer app. Show the active destination, target strip, live meter, numeric level, most recent result, **Stop Assistant** and **Undo** without scrolling. The engineer can expand to the full mixer or take over at the desk.
+
+### One-time setup on each Mac
+
+- Offer a personal [Codex skill](https://learn.chatgpt.com/docs/build-skills) for Qu-32 mixing. Teach it to distinguish live instructions from examples, questions, negations and discussions about developing the app. A fresh conversation should work outside the software project. If automatic selection fails, “Use the Qu-32 mixer” is the explicit fallback.
+- Use [Codex desktop voice](https://learn.chatgpt.com/docs/features/voice) with [Computer Use](https://learn.chatgpt.com/docs/computer-use) on a supported Mac. Complete microphone, Screen Recording, Accessibility and target-app approvals as applicable. Account, workspace and system permissions still apply. Verify the setup first with a read-only request such as “Which mix is the drummer using?”
+- Treat this as an optional way to operate the standalone mixer. Codex Voice may use online services and see the allowed window. Keep the Mac app’s own voice, typing, audio analysis and manual controls usable offline. Do not route mixer audio into the Codex microphone or spoken replies into the PA, livestream or Logic.
+
+### Rules for operating the window
+
+1. **Open once.** Launch only for an actual mixer task. Reuse an existing instance and connection. Wait for a current desk read and a matching profile. If the desk is missing, the app is in demo mode, or startup fails, report what happened and discard the request. Never replay it later.
+2. **Use the interface.** Codex should use the visible command field, labeled controls and exact step buttons. Avoid estimating fader distances by dragging. Use the same app checks for every action. No direct MIDI writes from Codex. A request for a manual-only control gets guidance. Codex must never click through to the engineer’s controls to bypass that restriction.
+3. **Check the result.** Read the on-screen result before reporting success. If the app asks a question, relay it in Codex and wait. If the outcome is uncertain, inspect recent changes before doing anything else. Never submit the same relative adjustment twice because the display was slow.
+4. **Leave control with the operator.** Keep the window open for follow-ups. Cancel pending work on Stop, a conflicting manual edit, a changed scene or a lost connection. Stopping the voice conversation must never mute the desk. The app’s own Stop button remains directly accessible.
+
+Automatic skill selection, launching and positioning the window, and completing a spoken command without a focus interruption are acceptance tests for the future build. The design assumes a separate native Mac window alongside Codex. It does not require embedding the mixer inside the Codex interface.
+
 ## A full mixer with voice built in
 
 Open to a familiar bank of channel strips with a fixed master strip and a clearly labeled destination. Keep the command bar in reach on every page. The proposed default is silent, on-screen replies so the app adds no sound to the service. A volunteer can say “less keys in the room” from any screen without finding the right bank first.

@@ -11,7 +11,7 @@ Prioritize direct control and individual USB analysis together. Start the langua
 | 1 · Bench setup | A local simulator, a read-only connection to the Qu-32 and a multichannel USB level display. | Identify the right desk, compare all input banks, capture names and meter blocks, document gaps and confirm no mix changes on connect. |
 | 2 · Hardware and audio | Live desk state, USB track map, local audio measurements and a saved church profile. | Check each patched track with real signal. Check how manual gain moves and isolated compression changes appear on the relevant meters. Preserve Logic’s existing workflow. |
 | 3 · Manual mixer | Channel banks, mix selection, sends, faders, mute and pan, then processing, effects, groups, matrices and masters. | Real faders and app controls agree in both directions. Test one isolated input and one isolated mix first. Track unsupported or one-way controls explicitly. |
-| 4 · Assistant | Local text parser, plain-language interpretation, push-to-talk, history, Stop and Undo. | Run the church command tests with no internet. A volunteer and the engineer can both complete the Main Keys test. Ambiguous requests never change the console. |
+| 4 · Assistant | Local text parser, plain-language interpretation, push-to-talk, history, Stop and Undo. Add the visible side window and optional Codex skill. | Run the built-in church command tests with no internet. Separately test a fresh Codex Voice conversation with the mixer closed and then already open. A volunteer and the engineer can both complete the Main Keys test. Ambiguous requests never change the console. |
 | 5 · Coverage | Screen and function inventory for every control the desk exposes, with tests for each allowed operation. | For each feature record read, write, feedback, effect on other paths, language support and reversibility. Publish remaining gaps with a physical desk workaround. |
 | 6 · Rehearsal and pilot | Signed Mac build, setup guide, troubleshooting and a known-good configuration. | Complete a full rehearsal under realistic load, deliberately test failure recovery off-air, then pilot a service with the physical board available. |
 
@@ -35,7 +35,7 @@ The private [4rkooo/qu32-mac repository](https://github.com/4rkooo/qu32-mac) sta
 - **Every change.** Build for Apple silicon. Run automated tests for protocol conversion, state synchronization, routing and protected operations. Test duplicate commands, stale values, Undo and profile migration. Run real-time audio tests on a Mac separately from simulated tests.
 - **Releases.** Tag reproducible builds, document supported firmware and macOS versions, package licensed model assets and publish the installer with checksums and release notes. Keep the previous working release available. Save a profile backup before migrating its format.
 
-Proposed milestones are **v0.1** for read-only state and USB analysis, **v0.2** for two-way mixer controls, **v0.3** for offline voice and language, **v0.4** for full coverage review and Mac handoff, then **v1.0** after the rehearsal tests pass. Version labels describe future builds.
+Proposed milestones are **v0.1** for read-only state and USB analysis, **v0.2** for two-way mixer controls, **v0.3** for offline voice, language and the optional Codex side window, **v0.4** for full coverage review and Mac handoff, then **v1.0** after the rehearsal tests pass. Version labels describe future builds.
 
 ---
 
