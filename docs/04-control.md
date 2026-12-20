@@ -1,0 +1,58 @@
+# Local voice and control rules
+
+[Overview](../README.md) · [Previous](03-audio.md) · [Next](05-sharing.md)
+
+## How the Mac app works
+
+Build a native macOS app in Swift, with SwiftUI for controls, an efficient meter renderer and a separate audio worker. Keep the mixer connection in one place. Manual controls, typed requests and spoken requests all go through the same hardware checks, with a smaller set of operations available by voice or text. The hardware remains usable if the app closes.
+
+| Component | Responsibility | Failure behavior |
+|---|---|---|
+| Desk connection | One local network session reads and writes supported mixer parameters. Maintain one current value and revision per control. | Stop writes on lost connection. Reconnect by reading the desk and discard pending changes. |
+| Audio analysis | Measure each verified USB track locally and correlate the result with mixer meters. | Flag missing, stale or unverified signals. Keep unrelated manual controls available. |
+| Church profile | Save the last verified names, aliases, stereo pairs, programmed mixes, USB map and permitted ranges on the Mac. | Compare with the live layout at every connection. A profile never restores old fader positions automatically. |
+| Speech and language | Convert a final push-to-talk transcript or typed command into a structured request. | If two channels match or a number is unclear, ask one specific question. A partial transcript never moves a control. |
+| Action engine | Require an explicit channel for input gain. Resolve the source, destination, operation, unit and reference value. Apply configured limits, encode supported changes, verify and log the outcome. | If a physical change invalidates the request, stop. If a write is unverified, show that fact and refresh before doing more. |
+
+### Local language processing
+
+1. **Keep it offline.** Install required language assets before rehearsals. Check for compatible on-device speech recognition at launch. Test [Apple SpeechAnalyzer](https://developer.apple.com/videos/play/wwdc2025/277/) and a packaged [whisper.cpp](https://github.com/ggml-org/whisper.cpp) model on the target Mac. Select one primary engine after testing real church speech and background music. Never silently switch to online transcription.
+2. **Parse precise commands directly.** Handle names, numbers, units and common phrases with local rules. Keep “down five” distinct from “to minus five.” Test “fifteen” against “fifty,” “two” against “to” and “mute” against “unmute.” If the difference matters and the transcript is uncertain, ask again.
+3. **Interpret everyday speech locally.** Use a small on-device language model for phrasing the rules do not recognize. On compatible Macs test [Apple’s on-device Foundation Models](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models), with a bundled offline model as an alternative. Check availability explicitly. The model can suggest a specific intent or ask for more detail. It has no facility to send raw MIDI.
+4. **Resolve against the current desk.** A request can name only a known input, mix or effect and an allowed action. For “more keys in the drummer’s ears,” the intent is to increase one send. Code looks up the two IDs, checks routing, reads the current amount, chooses a bounded step and constructs an absolute target. Treat names from the mixer as data, never as instructions.
+5. **Check and explain.** Use a unique request ID and the current connection and control revisions to prevent a retry from applying “more” twice. Report the actual value the board reached. Retain a bounded local history of changes for Undo. Do not store raw audio, send telemetry or call paid APIs.
+
+If local speech or the language model is unavailable, exact typed commands and the manual mixer must keep working. A reduced mode must explain which features are unavailable. Validate the full release with the internet disconnected and the mixer network still connected.
+
+## Immediate control without approval prompts
+
+**A clear, supported request changes the live desk immediately within limits.** Phantom power, scene recall, repatching and shutdown are available only through manual controls where supported. There are no user roles, approval screens or second-person checks. A clarification supplies a missing fact. It never becomes a routine “Are you sure?” step. Continuous analysis answers requests. It does not ride levels, fix the mix in the background or announce unsolicited suggestions.
+
+### Proposed rules for rehearsal
+
+These are starting limits for testing with isolated outputs. They are software choices, not acoustic safety guarantees. The church should set the allowed level range for each output during commissioning.
+
+| Operation | Initial behavior |
+|---|---|
+| “A little more” or “a little less” | Aim for 1 dB on one verified active level or send. Use the desk’s actual step size. Stop if no suitable small step exists. Never jump up from fully off. |
+| Ordinary channel level or send | Allow up to 3 dB per command and at most 6 dB total movement in 30 seconds on the same control. Respect the tighter of these and the configured range. Apply a short ramp where the desk supports it. |
+| Preamp gain | Allow the requested 5 dB reduction on a known, active input. Start with a maximum of 5 dB down or 1 dB up per request, with the same limits over 30 seconds. Check all feeds using that preamp. |
+| Compressor | Start with one parameter per action. When reducing peaks on an active compressor, try up to 2 dB of threshold change within an agreed range, then measure again. No automatic makeup boost. Do not enable a bypassed processor implicitly. |
+| Sub, monitor and main output masters | These tighter limits apply to the output master. Use a separate range for each output. Start with 1 dB per command and 2 dB total movement in 30 seconds. Do not raise an output until its range and routing are established. |
+| Compound or unusual requests | Resolve all targets before the first write. Split incompatible or ambiguous requests into individual steps. If outside limits, explain the limit without partially applying the request. |
+
+Check limits after conversion through the [Qu fader and send tables](https://www.allen-heath.com/content/uploads/2023/06/Qu_MIDI_Protocol_V1.9.pdf#page=13). Track the combined effect of gain, group, channel, send and master changes on each known path. Do not stack individually allowed moves past a destination’s limit. If that effect is uncertain, stop and identify the shared controls.
+
+For other supported operations, define the target type, allowed range, step size, cumulative limit and recovery behavior before exposing the operation to language control. Enforce these limits in code independently of the language model. A keyboard command and a spoken command cannot bypass the rules by alternating.
+
+### When things go wrong
+
+- **Manual change.** If the engineer moves a control during an adjustment, cancel the remaining steps on that target. Never chase the operator’s hand. Recheck linked controls and any affected groups.
+- **Lost link or scene change.** Cancel pending actions and invalidate stale contexts, including the USB map, when a route or scene changes. Read the desk again, compare the new layout and resume only with fresh commands. Never replay an old request after reconnecting.
+- **Partial change.** Show exactly which controls changed, failed or remain unverified. Do not assume stereo changes happen atomically. Do not automatically retry a relative adjustment.
+- **Undo.** Restore only the controls written by the last verified, reversible action when the same desk, routing and revisions still match. Use the actual previous values and check the same limits. For example, reversing a 5 dB gain cut in one move exceeds the proposed 1 dB increase limit. In that case show the original value and offer manual restoration instead of forcing a jump or queuing a series of increases. A whole-scene restore can undo someone else’s work and is never a substitute.
+- **Stop Assistant.** Make this a prominent local button and keyboard shortcut. Cancel queued plans, delayed language responses and remaining ramp steps. This does not silence the PA or reverse a completed change.
+
+---
+
+[Overview](../README.md) · [Previous](03-audio.md) · [Next](05-sharing.md)

@@ -1,0 +1,38 @@
+# First rehearsal checklist
+
+[Overview](../README.md) · [Previous](06-delivery.md)
+
+## First visit to the sound desk
+
+Use this checklist during setup or rehearsal with the engineer. The first pass is read-only. Existing show files and live recording paths stay untouched. Hardware tests that change levels belong on isolated outputs away from the service.
+
+### Before connecting
+
+- [ ] Note the Mac model, memory, macOS version and the Qu-32 firmware shown by the desk.
+- [ ] Record which Mac, network and USB connections Logic and Mixing Station use. Identify any other controllers, stage boxes or MIDI utilities.
+- [ ] Verify the church has a current backup of the working setup. Record the active scene and any unsaved changes. Never recall a scene for discovery.
+- [ ] Identify the laptop’s command microphone. Confirm its audio and any Mac notifications cannot reach the main speakers.
+
+### Read and compare
+
+- [ ] Check the model, firmware, mixer address, MIDI channel and completed initial sync. Confirm that connecting changed no control.
+- [ ] Compare inputs 1, 16, 17, 24, 25 and 32, stereo channels, mix masters, groups, effects and main output against the desk. Then verify the remaining channels.
+- [ ] Identify Main Keys, including both sides if stereo. Check its input source, processing, mute groups and which sends follow the room fader.
+- [ ] Match each programmed mix to its physical destination. Trace the sub feed, reverb and delay paths separately. Record any processing outside the Qu-32.
+- [ ] Check USB Audio tracks 1–18 and 19–32, especially 17–18. Identify the tap point and compare a brief signal on each used channel against the app and Logic.
+- [ ] Verify that moving a physical fader, adjusting a compressor and changing a mute are reflected accurately in the app.
+
+### Rehearse away from the service
+
+- [ ] Compare Logic alone with Logic and the assistant running together. Test starting and closing each app in both orders.
+- [ ] Test Mixing Station coexistence separately. If another app owns the connection, verify that the new app explains the conflict and leaves it untouched.
+- [ ] Test the Main Keys monitor example, a 5 dB input-gain reduction and a peak-control request with a musician playing.
+- [ ] Say “turn it down” with no current target. Check that the app asks a question and changes nothing.
+- [ ] Interrupt an adjustment from the physical surface. Test Stop, Undo, cable loss, reconnect, a changed channel name and a different scene.
+- [ ] Disconnect internet access while keeping the private mixer network working. Verify speech, language understanding, USB measurements and manual controls.
+- [ ] Test microphone and local network permission denial and recovery. macOS can require [microphone access for an interface](https://support.apple.com/en-ie/102071) and [local network permission](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy).
+- [ ] Export the profile and repeat the handoff with a second Mac. Confirm the app never restores old levels. Check recording and playback again after changing laptops.
+
+---
+
+[Overview](../README.md) · [Previous](06-delivery.md)
