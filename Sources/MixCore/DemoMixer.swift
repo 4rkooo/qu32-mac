@@ -20,7 +20,7 @@ public final class DemoMixer {
     private var history: [Restore] = []
     private var bandMuted = false
     private var manualOverride = false
-    private var gainQuestion = false
+    private var gainQuestion: Int?
     private var contextTime = 0.0
     private var requests: [UUID] = []
     private var recent: [(time: Double, target: Send, movement: Double)] = []
@@ -80,17 +80,18 @@ public final class DemoMixer {
         if requests.count > 128 { requests.removeFirst() }
         let fresh = now - contextTime < 15
         let previous = fresh ? context : nil
-        let gain = fresh && gainQuestion
+        let gain = fresh ? gainQuestion : nil
         stop()
-        if gain, let ch = RehearsalRequest.channel(text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)) {
-            lastChannel = ch
-            return "\(name(ch)) · Demo gain +30 → +25 dB. Gain is manual. Nothing moved."
+        if let gain, let ch = RehearsalRequest.channel(text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)) {
+            return explainGain(ch, amount: gain)
         }
         switch RehearsalRequest.parse(text) {
         case .adjust(let target, let delta):
             return adjust(target, by: delta)
-        case .askGain:
-            gainQuestion = true
+        case .explainGain(let channel, let amount):
+            return explainGain(channel, amount: amount)
+        case .askGain(let amount):
+            gainQuestion = amount
             contextTime = now
             return "Which input? Gain stays manual."
         case .mute(let channel, let state):
@@ -107,6 +108,11 @@ public final class DemoMixer {
         case .message(let reply):
             return reply
         }
+    }
+
+    private func explainGain(_ input: Int, amount: Int) -> String {
+        lastChannel = input
+        return "\(name(input)) · Demo gain +30 → +\(30 - amount) dB. Gain is manual. Nothing moved."
     }
 
     private func changeMute(_ ch: Int?, _ value: Bool, restoring: Bool = false) -> String {
@@ -180,7 +186,7 @@ public final class DemoMixer {
         lastChannel = nil
         lastMix = nil
         context = nil
-        gainQuestion = false
+        gainQuestion = nil
     }
 
     private func focus(_ target: Send) -> String {

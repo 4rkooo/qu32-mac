@@ -22,6 +22,19 @@ func snapshot(_ desk: DemoMixer) -> [Double] {
 
 do {
     let desk = DemoMixer()
+    let original = snapshot(desk)
+    for phrase in ["Lower Main Keys input gain by 5 dB", "Turn down the keys gain 5db", "Lower gain on channel 4 by 5 dB"] {
+        let guidance = desk.command(phrase)
+        check(desk.lastChannel == 4 && guidance.contains("25") && guidance.contains("manual"),
+              "Named input gets manual guidance in one step for \(phrase)")
+    }
+    check(desk.command("Lower gain on channel 4 by 2 dB").contains("28"), "Guidance uses the requested amount.")
+    _ = desk.command("Set keys to -8.001 dB")
+    check(snapshot(desk) == original, "Manual guidance and sub-display increments move nothing.")
+}
+
+do {
+    let desk = DemoMixer()
     check(desk.name(4) == "Main Keys", "The example keys are channel 4.")
     check(Set((1...32).map(desk.name)).count == 32, "All inputs have unique names.")
     check(desk.level(4, mix: 2) == -10, "Main Keys starts at −10 dB in Mix 2.")

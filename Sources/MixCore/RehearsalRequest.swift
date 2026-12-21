@@ -21,7 +21,8 @@ enum RehearsalRequest {
     case adjust(Send, Double)
     case set(Send, Double)
     case mute(Int?, Bool)
-    case askGain, checkPastor
+    case askGain(Int), checkPastor
+    case explainGain(Int, Int)
     case followUp(Double)
     case undo
     case message(String)
@@ -52,9 +53,7 @@ enum RehearsalRequest {
         default: break
         }
 
-        if ["turn down gain 5 db", "turn down gain 5db", "turn down gain by 5 db"].contains(s) {
-            return .askGain
-        }
+        if s.contains("gain"), let request = gainGuidance(s) { return request }
         if ["i can't hear the pastor", "i cant hear the pastor", "i cannot hear the pastor"].contains(s) {
             return .checkPastor
         }
@@ -66,7 +65,7 @@ enum RehearsalRequest {
         }
         if s.hasPrefix("set "), let marker = s.range(of:" to "), s.hasSuffix(" db"),
            let ch = channel(String(s[..<marker.lowerBound].dropFirst(4))),
-           let value = Double(s[marker.upperBound...].dropLast(3)), value.isFinite {
+           let value = Double(s[marker.upperBound...].dropLast(3)), value.isFinite, (-60...10).contains(value), value * 10 == (value * 10).rounded() {
             return .set(Send(channel:ch, mix:0),value)
         }
         if s.contains("gain") || s.contains("trim") {
@@ -112,6 +111,20 @@ enum RehearsalRequest {
         }
         guard let id = channel(target) else { return unknown }
         return .adjust(Send(channel: id, mix: destination ?? 0), amount * direction)
+    }
+
+    /// Rehearsal guidance only. Never translate a gain request to a fader move.
+    private static func gainGuidance(_ text: String) -> Self? {
+        let phrase = text.droppingPrefix(["turn down ", "lower ", "reduce "])
+        guard phrase != text,
+              let units = phrase.range(of: #" (?:by )?[0-9]{1,2} ?db$"#, options: .regularExpression),
+              let amount = Int(phrase[units].filter(\.isNumber)), (1...30).contains(amount) else { return nil }
+        let source = String(phrase[..<units.lowerBound]).droppingPrefix(["the "])
+        if ["gain", "input gain", "preamp gain"].contains(source) { return .askGain(amount) }
+        let name = source.droppingPrefix(["gain on ", "input gain on ", "preamp gain on "])
+                         .droppingSuffix([" input gain", " preamp gain", " gain"])
+        guard name != source, let id = channel(name) else { return nil }
+        return .explainGain(id, amount)
     }
 
     private static func movement(_ s: String) -> (String, Double)? {
