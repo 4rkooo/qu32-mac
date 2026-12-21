@@ -1,0 +1,3 @@
+interface:
+  display_name: "Qu-32 Mixer"
+  short_description: "Operate the Qu-32 rehearsal window on Mac"
