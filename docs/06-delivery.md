@@ -27,7 +27,7 @@ All targets above are proposed test criteria. No hardware compatibility, timing 
 
 ## Development and version control
 
-The private [4rkooo/qu32-mac repository](https://github.com/4rkooo/qu32-mac) starts with this plan. App development follows separately. Keep the main branch runnable. Give each change a focused branch, a small commit history and a pull request with the relevant tests. Keep local church data out of source control.
+The private [4rkooo/qu32-mac repository](https://github.com/4rkooo/qu32-mac) tracks the [preview build](../README.md) and [sprint issues](https://github.com/4rkooo/qu32-mac/issues/12). Keep the main branch runnable. Give each change a focused branch, a small commit history and a pull request with the relevant tests. Keep local church data out of source control.
 
 - **Planned repository contents.** Native Mac app, mixer protocol module, audio analyzer, language and command engine, simulator, synthetic fixtures, profile schema, coverage table, setup guide and release notes.
 - **Local only.** Recordings, real channel lists, church profiles, Logic projects, transcripts, logs, network details, signing credentials and private keys. Use fake names and synthetic audio in tests. Keep model weights out of normal Git history and pin the allowed distribution versions.

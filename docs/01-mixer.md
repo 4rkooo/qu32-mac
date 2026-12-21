@@ -2,6 +2,8 @@
 
 [Overview](../README.md) · [Next](02-hardware.md)
 
+The [current preview](../README.md) supports typed simulator requests and a compact window. The live workflow below is the release target.
+
 ## Codex Voice with the mixer beside it
 
 **Start in a fresh Codex voice conversation on the Mac.** With the mixer closed, say “Give the drummer a little more Main Keys.” Codex should recognize a live mixing request, open the Qu-32 app beside the conversation and use its visible controls. No separate “open the mixer” instruction, app switching, repository selection or repeated command should be needed after setup.

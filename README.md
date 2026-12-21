@@ -1,14 +1,56 @@
 # Qu-32 for Mac
 
-**A standalone mixer with built-in voice control for the church**
+**Apple silicon preview · Rehearsal and read-only monitoring**
 
-Plan agreed · 20 December 2026 · Implementation and hardware testing are deferred.
+Try a monitor adjustment in a dark, native Mac mixer. The **Rehearsal** tab is a simulator. The **Qu-32** and **USB audio** tabs are for bench testing. This build cannot send mix changes to a real desk. It has no built-in speech recognition yet.
 
-Give the sound engineer and volunteers a full mixer on their Mac that also understands ordinary English. In Codex Voice, a spoken mixer request should open the app alongside the conversation. Codex then uses the visible controls and reads back the result. A person can name a control precisely or describe what sounds wrong. The app reads the desk, works out which sound and destination they mean, changes the right control and reports what actually happened. The engineer can always take over at the console. The first hardware test will compare the desk’s current settings with individual USB audio tracks while Logic runs.
+[See the sprint board](https://github.com/4rkooo/qu32-mac/issues/12) · [Compact window](docs/images/compact.png) · [USB meter grid](docs/images/usb-meters.png) · [First rehearsal checklist](docs/07-rehearsal.md)
 
-![Dark mixer layout with Main Keys selected for the drummer’s mix](docs/images/dark-mixer.png)
+![Native rehearsal mixer after raising Main Keys for the drummer, using synthetic levels](docs/images/rehearsal.png)
 
-## Read the plan
+## Build and run
+
+Target an M-series Mac with macOS 13 or newer and Apple Command Line Tools with Swift 5.9 or newer. The tested build path uses the local Swift compiler and system frameworks. It requires no package downloads, paid API or connected mixer.
+
+```sh
+Scripts/build.sh
+open .build/local/Qu-32.app
+```
+
+The build runs the tests, assembles an app, signs it locally and verifies the bundle. This preview has no Developer ID signature or notarization. For a second Mac, build from this branch on that Mac. No venue profile or recording is included.
+
+### Try it in a minute
+
+1. In **Rehearsal**, type “Give the drummer a little more Main Keys” and press Return. The app switches to Mix 2. Channel 4 rises from −10 to −9.5 dB. Select Main LR to check the room at −8 dB.
+2. Press **⌘K** to move the same window to the side. Select Mix 2 and click **Undo** to restore −10 dB. Selecting another mix clears short follow-ups. A manual change invalidates older command history.
+3. Try “The main keys are too loud” to lower the room by 0.5 dB. Try “I can’t hear the pastor” to check a mute. “Turn down gain 5 dB” asks for the input. Reply “Main Keys” for manual guidance. No gain moves.
+4. Use the bank buttons to reach all 32 inputs. Drag a fader or press **+** or **−** for a half-decibel step. Select a mix to edit sends. The separate master belongs to the displayed destination. Channel mutes affect every demo mix. **Reset demo** restores the fixture.
+
+These names and routings are fictional. In this simulator the drummer is on Mix 2, the stream is on Mix 9–10, the Band DCA covers inputs 1–5 and sends are independent of the room faders. The local phrase parser handles a limited vocabulary. It cannot diagnose real routing. Unsupported requests should leave the levels alone.
+
+### Optional Codex side window
+
+The [Qu-32 mixer skill](Integrations/Codex/qu32-mixer/SKILL.md) uses the visible command bar with Computer Use. A personal installation is separate from building the Mac app. With the skill available and the preview installed or open, try “In the Qu-32 simulator, give the drummer a little more Main Keys.” If needed, explicitly invoke `$qu32-mixer`. Check the simulator label and the resulting fader. Live adjustments are unavailable. The optional Codex path depends on its own permissions and connectivity. A fresh spoken session still needs validation.
+
+### Bench testing
+
+- **Qu-32** accepts a private or link-local IPv4 address for the rear Network port. Click **Connect** to request desk identity, state, names and meters over TCP. No discovery scan runs. Read requests and connection maintenance are the only outgoing mixer traffic. Dashes mean unknown. Displayed dB values between documented fader points are estimates. Check names, sends and meters against the actual board before relying on them.
+- **USB audio** lists recognized Qu-32 USB inputs with 32 channels at 48 kHz. Select the input and press **Start** to request macOS input access. Peak and RMS readings are computed locally. The app opens no audio output, saves no audio and leaves the system default unchanged. Green dots mark active monitoring. Switching tabs keeps active measurements going. Press **Stop** on the USB tab to end them. Leaving while permission is pending cancels that start.
+- **Real routing** needs a rehearsal. USB track numbers may differ from mixer inputs. No patches are changed. Run the [hardware test](https://github.com/4rkooo/qu32-mac/issues/5) with Logic recording and playing back, then check coexistence with Mixing Station. Keep real names, network addresses, audio and logs out of Git.
+
+### Reproduce the tests
+
+```sh
+Scripts/build.sh test
+Scripts/build.sh
+Scripts/render.sh
+```
+
+The first command runs the library and window-model tests. The second also builds and verifies the app. Run the third in a graphical Mac session after building to exercise full and compact windows and write synthetic previews to `.build/local/preview/`. The tests use generated signals, simulated permission callbacks and protocol fixtures. They never need the physical desk.
+
+## Product plan
+
+The chapters and scenarios below describe the intended church release. Remaining work includes validating real hardware, two-way control, offline voice, routing detection, church profiles, processing controls and signed distribution.
 
 | Chapter | What it covers |
 |---|---|
