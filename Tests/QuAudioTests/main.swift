@@ -90,19 +90,37 @@ private func testInputs() {
     check(waitFor { updates >= 2 } && report.activeUID == nil && driver.opens == 0, "never switch an unknown UID to a default device")
     monitor.start(uid: "test-uid")
     check(waitFor { driver.reply != nil }, "explicit start requests permission")
+    check(report.pendingUID == "test-uid" && report.activeUID == nil, "waiting is distinct from active capture")
+    let waitingStatus = report.status
+    monitor.refresh()
+    check(report.status == waitingStatus && report.pendingUID == "test-uid", "a device refresh preserves authorization in progress")
     monitor.stop()
+    check(report.pendingUID == nil, "Stop clears pending selection")
     driver.reply?(true)
-    check(waitFor { report.status == "USB stopped" } && report.activeUID == nil && driver.opens == 0, "late authorization cannot resurrect a stopped input")
+    var delivered = false
+    DispatchQueue.main.async { delivered = true }
+    check(waitFor { delivered } && report.status == "USB stopped" && report.activeUID == nil && driver.opens == 0, "late authorization cannot resurrect a stopped input")
+    monitor.start(uid: "test-uid")
+    driver.available = false
+    monitor.refresh()
+    check(report.status == "Qu-32 disconnected" && report.pendingUID == nil, "device loss cancels pending authorization")
+    driver.available = true
+    driver.reply?(true)
+    delivered = false
+    DispatchQueue.main.async { delivered = true }
+    check(waitFor { delivered } && driver.opens == 0, "reconnecting before a late grant requires a new Start")
     driver.reply = nil
     monitor.start(uid: "test-uid")
     check(waitFor { driver.reply != nil }, "can retry after cancellation")
     driver.reply?(false)
     check(waitFor { report.status.contains("permission denied") } && driver.opens == 0, "permission denial never opens input")
+    check(report.pendingUID == nil, "denial clears pending selection")
     driver.reply = nil
     monitor.start(uid: "test-uid")
     check(waitFor { driver.reply != nil }, "can retry after denial")
     driver.reply?(true)
     check(waitFor { report.activeUID == "test-uid" && report.meters.count == 32 } && driver.opens == 1, "capture binds only to selected UID")
+    check(report.pendingUID == nil, "active capture no longer awaits permission")
     driver.available = false
     monitor.refresh()
     check(waitFor { report.activeUID == nil && report.meters.isEmpty && report.devices.isEmpty } && driver.closed, "loss of device clears old readings and stops capture")

@@ -21,6 +21,8 @@ public struct QuAudioDevice: Identifiable, Equatable {
 
 public struct AudioSnapshot {
     public internal(set) var devices: [QuAudioDevice] = []
+    /// The device selected when requesting access. Stop cancels this request.
+    public internal(set) var pendingUID: String?
     public internal(set) var activeUID: String?
     public internal(set) var status = "USB idle"
     public internal(set) var meters: [TrackMeter] = []
@@ -61,8 +63,8 @@ public final class QuAudioMonitor {
     public func refresh() {
         dispatchPrecondition(condition: .onQueue(.main))
         state.devices = driver.devices()
-        if let active = state.activeUID {
-            guard state.devices.contains(where: { $0.uid == active }) else {
+        if let selected = state.activeUID ?? state.pendingUID {
+            guard state.devices.contains(where: { $0.uid == selected }) else {
                 finish("Qu-32 disconnected")
                 return
             }
@@ -81,11 +83,12 @@ public final class QuAudioMonitor {
             return
         }
         let token = generation
+        state.pendingUID = selected.uid
         state.status = "Waiting for microphone access"
         publish()
         driver.authorize { [weak self] allowed in
             DispatchQueue.main.async {
-                guard let self, token == self.generation else { return }
+                guard let self, token == self.generation, self.state.pendingUID == selected.uid else { return }
                 guard allowed else {
                     self.finish("Microphone permission denied")
                     return
@@ -101,6 +104,7 @@ public final class QuAudioMonitor {
     }
 
     private func begin(_ device: QuAudioDevice, token: Int) {
+        state.pendingUID = nil
         state.devices = driver.devices()
         guard state.devices.contains(device) else {
             finish("Qu-32 disconnected")
@@ -171,6 +175,7 @@ public final class QuAudioMonitor {
         stream?.close()
         stream = nil
         measuring = false
+        state.pendingUID = nil
         state.activeUID = nil
         state.meters = []
     }
