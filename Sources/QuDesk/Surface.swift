@@ -37,8 +37,10 @@ struct Surface: View {
             HStack(spacing:3) {
                 ForEach(Mode.allCases,id:\.self) { mode in
                     Button { model.pick(mode:mode) } label: {
-                        Text(mode.rawValue).font(.system(size:12,weight:.semibold))
-                            .foregroundColor(state.mode==mode ? .white : Color.mutedText)
+                        let active = (mode == .usb && model.audio.activeUID != nil) ||
+                                     (mode == .monitor && model.network.isSynced)
+                        Text(mode.rawValue + (active ? " ●" : "")).font(.system(size:12,weight:.semibold))
+                            .foregroundColor(active ? Color.signal : state.mode==mode ? .white : Color.mutedText)
                             .padding(.horizontal,narrow ? 9:17).frame(height:29)
                             .background(state.mode==mode ? Color.line : .clear).cornerRadius(5)
                     }.buttonStyle(.plain)
@@ -49,6 +51,7 @@ struct Surface: View {
                 Image(systemName:narrow ? "arrow.up.left.and.arrow.down.right" : "rectangle.righthalf.inset.filled")
                     .font(.system(size:16)).frame(width:30,height:28)
             }.buttonStyle(.plain).help(narrow ? "Expand mixer" : "Open compact side view")
+             .accessibilityLabel(narrow ? "Expand mixer" : "Open compact side view")
         }.padding(.horizontal,14).frame(height:54).background(Color.panel)
     }
 
@@ -152,6 +155,7 @@ struct Surface: View {
                 Image(systemName:"text.bubble").font(.title3).foregroundColor(Color.focus)
                 TextField("Type a rehearsal command",text:$model.draft)
                     .textFieldStyle(.plain).font(.system(size:15))
+                    .accessibilityLabel("Rehearsal command")
                     .onSubmit { model.ask(model.draft) }
                 Menu {
                     ForEach(["Give the drummer a little more Main Keys","The main keys are too loud","I can’t hear the pastor","Turn down gain 5 dB","Mute the band"],id:\.self) { text in
@@ -162,7 +166,7 @@ struct Surface: View {
                 Button { model.ask(model.draft) } label: {
                     Image(systemName:"arrow.up").font(.system(size:13,weight:.heavy))
                         .frame(width:30,height:30).foregroundColor(Color.desk).background(Color.focus).cornerRadius(7)
-                }.buttonStyle(.plain).disabled(model.draft.isEmpty).help("Apply in rehearsal")
+                }.buttonStyle(.plain).disabled(model.draft.isEmpty).help("Apply in rehearsal").accessibilityLabel("Apply in rehearsal")
             }.padding(7).padding(.leading,6).background(Color.desk).cornerRadius(8)
             if narrow { feedback }
             HStack(spacing:12) {

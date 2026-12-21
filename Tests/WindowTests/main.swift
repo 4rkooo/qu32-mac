@@ -36,3 +36,32 @@ let independentMute = model.strip(1).muted == true && explained
 if !independentMute { print("FAIL: DCA toggle cleared the channel mute or didn't explain the lock") }
 if !stayedPut || !independentMute { exit(1) }
 print("Window passed • isolation, stable compact edits and independent mutes")
+
+// A permission sheet can outlive the USB tab. A late grant must not start capture.
+final class DelayedAudio: AudioInputDriver {
+    var reply: ((Bool) -> Void)?
+    var opens = 0
+    func devices() -> [QuAudioDevice] {
+        [QuAudioDevice(uid:"fake", name:"Qu-32", channels:32, sampleRate:48000, isUSB:true)!]
+    }
+    func authorize(_ completion: @escaping (Bool) -> Void) { reply = completion }
+    func open(_ input: QuAudioDevice, window: MeterWindow) throws -> AudioInputStream {
+        opens += 1
+        throw CocoaError(.fileNoSuchFile)
+    }
+}
+let stub = DelayedAudio()
+let usb = WindowModel(inputDriver:stub)
+usb.pick(mode:.usb)
+precondition(usb.uid == "fake" && stub.reply == nil)
+usb.startAudio()
+precondition(usb.audio.pendingUID == "fake")
+usb.pick(mode:.rehearsal)
+precondition(usb.audio.pendingUID == nil)
+stub.reply?(true)
+RunLoop.main.run(until:Date().addingTimeInterval(0.03))
+precondition(stub.opens == 0 && usb.audio.activeUID == nil)
+stub.reply = nil
+usb.startAudio()
+precondition(stub.reply == nil)
+print("Window passed • leaving USB cancels pending input")

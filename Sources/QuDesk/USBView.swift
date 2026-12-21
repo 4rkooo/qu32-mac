@@ -3,6 +3,7 @@ import QuAudio
 
 struct USBView: View {
     @ObservedObject var model: WindowModel
+    private var pending: Bool { model.audio.pendingUID != nil }
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
             HStack {
@@ -14,16 +15,16 @@ struct USBView: View {
                 Picker("Device",selection:$model.uid) {
                     if model.audio.devices.isEmpty { Text("No Qu-32 found").tag("") }
                     ForEach(model.audio.devices) { item in Text(item.name).tag(item.uid) }
-                }.disabled(model.audio.activeUID != nil)
-                Button("Refresh") { model.refreshAudio() }
-                if model.audio.activeUID != nil || model.audio.status.contains("permission") && model.audio.status.hasPrefix("Waiting") {
+                }.disabled(pending || model.audio.activeUID != nil)
+                Button("Refresh") { model.refreshAudio() }.disabled(pending)
+                if model.audio.activeUID != nil || pending {
                     Button("Stop") { model.stopAudio() }
                 } else {
                     Button("Start") { model.startAudio() }.disabled(model.uid.isEmpty)
                 }
             }
             Text(model.audio.status).foregroundColor(Color.focus)
-            Text("USB tracks can differ from channel numbers. Check tracks 17–18 for Main LR. Peak and RMS are in dBFS.")
+            Text("USB tracks can differ from input channels. Levels in dBFS. Monitoring continues across tabs until you press Stop.")
                 .font(.caption).foregroundColor(Color.mutedText)
             ScrollView {
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:220),spacing:8)],spacing:8) {

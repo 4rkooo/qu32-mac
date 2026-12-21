@@ -15,9 +15,10 @@ final class WindowModel: ObservableObject {
     @Published var draft = ""
     private var desk = DemoMixer()
     private let link = QuLinkClient()
-    private let monitor = QuAudioMonitor(driver: CoreInputDriver())
+    private let monitor: QuAudioMonitor
 
-    init() {
+    init(inputDriver: AudioInputDriver = CoreInputDriver()) {
+        monitor = QuAudioMonitor(driver: inputDriver)
         link.onSnapshot = { [weak self] in self?.network = $0 }
         monitor.onUpdate = { [weak self] snapshot in
             guard let self else { return }
@@ -32,6 +33,7 @@ final class WindowModel: ObservableObject {
         guard mode != selection.mode else { return }
         draft = ""
         desk.stop()
+        if audio.pendingUID != nil { monitor.stop() }
         selection.mode = mode
         notice = "Rehearsal only. No mixer changes are sent."
         if mode == .usb { monitor.refresh() }
@@ -80,7 +82,10 @@ final class WindowModel: ObservableObject {
         else { link.start(host:address) }
     }
     func refreshAudio() { monitor.refresh() }
-    func startAudio() { monitor.start(uid:uid) }
+    func startAudio() {
+        guard selection.mode == .usb, audio.pendingUID == nil, audio.activeUID == nil else { return }
+        monitor.start(uid:uid)
+    }
     func stopAudio() { monitor.stop() }
     func close() { link.stop(); monitor.stop() }
 

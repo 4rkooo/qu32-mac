@@ -1,5 +1,33 @@
 import SwiftUI
 import DeskKit
+import QuAudio
+
+/// Exercise the real analyzer and meter grid with a known, synthetic input.
+private final class SyntheticUSB: AudioInputDriver, AudioInputStream {
+    private var timer: Timer?
+
+    func devices() -> [QuAudioDevice] {
+        [QuAudioDevice(uid: "synthetic", name: "Qu-32 • Synthetic test signal",
+                       channels: 32, sampleRate: 48_000, isUSB: true)!]
+    }
+
+    func authorize(_ completion: @escaping (Bool) -> Void) { completion(true) }
+
+    func open(_ input: QuAudioDevice, window: MeterWindow) throws -> AudioInputStream {
+        let samples = (0..<512).flatMap { frame -> [Float] in
+            (0..<32).map { ch in
+                let amplitude = pow(10.0, -Double((ch * 13) % 45 + 2) / 20)
+                return Float(amplitude * sin(Double(frame) * .pi / 16))
+            }
+        }
+        timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            samples.withUnsafeBufferPointer { _ = window.append(interleaved: $0) }
+        }
+        return self
+    }
+
+    func close() { timer?.invalidate(); timer = nil }
+}
 
 @main
 struct WindowPreview {
@@ -10,7 +38,7 @@ struct WindowPreview {
         app.appearance = NSAppearance(named: .darkAqua)
         let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let model = WindowModel()
+        let model = WindowModel(inputDriver: SyntheticUSB())
         let window = DeskWindow(model: model)
         func capture(_ name: String, _ width: CGFloat, _ height: CGFloat) throws {
             let size = NSSize(width: width, height: height)
@@ -38,7 +66,15 @@ struct WindowPreview {
         precondition(window.contentView!.frame.width >= 800)
         model.pick(mode: .monitor)
         try capture("Read only", 510, 640)
+        model.pick(mode: .usb)
+        model.startAudio()
+        try capture("USB meters", 1110, 720)
+        precondition(model.audio.meters.count == 32)
+        precondition(abs(model.audio.meters[0].peakDB + 2) < 0.01)
         model.pick(mode: .rehearsal)
+        precondition(model.audio.activeUID == "synthetic")
+        model.stopAudio()
+        precondition(model.audio.meters.isEmpty)
         precondition(model.strip(4).db == -9.5)
     }
 }
