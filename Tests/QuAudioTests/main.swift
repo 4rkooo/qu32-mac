@@ -135,3 +135,7 @@ testMetering()
 testInputs()
 if failures > 0 { exit(1) }
 print("QuAudio passed \(checks) checks with synthetic inputs.")
+
+let inputFormat = CoreInputDriver.clientFormat
+precondition(inputFormat.mSampleRate == 48_000 && inputFormat.mChannelsPerFrame == 32)
+precondition(inputFormat.mBytesPerFrame == 128 && inputFormat.mBitsPerChannel == 32)
