@@ -112,3 +112,17 @@ meterStream.receive(frame([2, 0x23] + [UInt8](repeating: 65, count: 10_000)) + l
 check(meterStream.snapshot.names.isEmpty && meterStream.snapshot.faders[4] == 0, "recover from an overlong SysEx message")
 print("QuLink: \(checks - failures)/\(checks) checks passed")
 if failures > 0 { exit(1) }
+
+// Invalid hosts never trigger network access, including from the app's connection field.
+let client = QuLinkClient()
+var last = QuSnapshot()
+client.onSnapshot = { last = $0 }
+client.start(host: "not a mixer IP")
+precondition(last.error != nil && !last.isConnecting)
+client.stop()
+precondition(last == QuSnapshot())
+for host in ["0.0.0.0", "255.255.255.255", "239.4.6.1", "127.0.0.1", "8.8.8.8"] {
+    client.start(host: host)
+    precondition(last.error != nil)
+}
+print("Address and disconnect checks passed")
