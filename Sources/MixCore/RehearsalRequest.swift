@@ -19,6 +19,9 @@ struct Send: Hashable {
 /// intentions and unknown destinations must not turn into an implicit LR edit.
 enum RehearsalRequest {
     case adjust(Send, Double)
+    case set(Send, Double)
+    case mute(Int?, Bool)
+    case askGain, checkPastor
     case followUp(Double)
     case undo
     case message(String)
@@ -49,6 +52,23 @@ enum RehearsalRequest {
         default: break
         }
 
+        if ["turn down gain 5 db", "turn down gain 5db", "turn down gain by 5 db"].contains(s) {
+            return .askGain
+        }
+        if ["i can't hear the pastor", "i cant hear the pastor", "i cannot hear the pastor"].contains(s) {
+            return .checkPastor
+        }
+        if s.hasPrefix("mute ") || s.hasPrefix("unmute ") {
+            let target = s.droppingPrefix(["mute ", "unmute "]).droppingPrefix(["the "])
+            if target == "band" { return .mute(nil, s.hasPrefix("mute ")) }
+            if let ch = channel(target) { return .mute(ch, s.hasPrefix("mute ")) }
+            return .message("Name one input or the Band DCA. Master mutes are manual.")
+        }
+        if s.hasPrefix("set "), let marker = s.range(of:" to "), s.hasSuffix(" db"),
+           let ch = channel(String(s[..<marker.lowerBound].dropFirst(4))),
+           let value = Double(s[marker.upperBound...].dropLast(3)), value.isFinite {
+            return .set(Send(channel:ch, mix:0),value)
+        }
         if s.contains("gain") || s.contains("trim") {
             return .message("Which input? Preamp gain and trim are manual to protect recordings.")
         }
@@ -109,7 +129,7 @@ enum RehearsalRequest {
         return nil
     }
 
-    private static func channel(_ name: String) -> Int? {
+    static func channel(_ name: String) -> Int? {
         let s = name.droppingPrefix(["the "])
         if let id = aliases[s] { return id }
         let number = s.droppingPrefix(["channel ", "ch ", "ch", "input "])
