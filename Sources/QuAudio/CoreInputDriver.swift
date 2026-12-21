@@ -15,6 +15,40 @@ public final class CoreInputDriver: AudioInputDriver {
         AVCaptureDevice.requestAccess(for: .audio, completionHandler: completion)
     }
 
+    // The first stream alone can be only one stereo pair. Validate the complete
+    // input AudioBufferList before using its variable-length buffer array.
+    public static func inputChannelCount(in bytes: UnsafeRawBufferPointer) -> Int? {
+        let stride = MemoryLayout<AudioBuffer>.stride
+        let header = MemoryLayout<AudioBufferList>.size - stride
+        guard bytes.count >= MemoryLayout<AudioBufferList>.size else { return nil }
+        let count = Int(bytes.loadUnaligned(as: UInt32.self))
+        guard count > 0, bytes.count == header + count * stride else { return nil }
+        var total: UInt32 = 0
+        for index in 0..<count {
+            let channels = bytes.loadUnaligned(fromByteOffset: header + index * stride,
+                                               as: AudioBuffer.self).mNumberChannels
+            guard channels > 0, channels <= UInt32.max - total else { return nil }
+            total += channels
+        }
+        return Int(total)
+    }
+
+    private static func inputChannels(_ id: AudioDeviceID) -> Int? {
+        var key = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreamConfiguration,
+                                             mScope: kAudioDevicePropertyScopeInput, mElement: 0)
+        var size: UInt32 = 0
+        // Even 32 discrete mono streams need no more space than this.
+        let maxSize = MemoryLayout<AudioBufferList>.size + (MeterWindow.trackCount - 1) * MemoryLayout<AudioBuffer>.stride
+        guard AudioObjectGetPropertyDataSize(id, &key, 0, nil, &size) == noErr,
+              (MemoryLayout<AudioBufferList>.size...maxSize).contains(Int(size)) else { return nil }
+        return withUnsafeTemporaryAllocation(byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment) { raw in
+            guard let base = raw.baseAddress,
+                  AudioObjectGetPropertyData(id, &key, 0, nil, &size, base) == noErr,
+                  Int(size) == raw.count else { return nil }
+            return inputChannelCount(in: UnsafeRawBufferPointer(raw))
+        }
+    }
+
     public func devices() -> [QuAudioDevice] {
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
             mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
@@ -41,13 +75,13 @@ public final class CoreInputDriver: AudioInputDriver {
             var size = UInt32(MemoryLayout.size(ofValue: kind))
             guard AudioObjectGetPropertyData(id, &key, 0, nil, &size, &kind) == noErr,
                   kind == kAudioDeviceTransportTypeUSB else { return nil }
-            var format = AudioStreamBasicDescription()
-            size = UInt32(MemoryLayout.size(ofValue: format))
-            key.mSelector = kAudioDevicePropertyStreamFormat
-            key.mScope = kAudioDevicePropertyScopeInput
-            guard AudioObjectGetPropertyData(id, &key, 0, nil, &size, &format) == noErr else { return nil }
-            return QuAudioDevice(uid: uid, name: name, channels: Int(format.mChannelsPerFrame),
-                                 sampleRate: format.mSampleRate, isUSB: true)
+            var rate: Float64 = 0
+            size = UInt32(MemoryLayout.size(ofValue: rate))
+            key.mSelector = kAudioDevicePropertyNominalSampleRate
+            guard AudioObjectGetPropertyData(id, &key, 0, nil, &size, &rate) == noErr,
+                  size == MemoryLayout.size(ofValue: rate),
+                  let channels = Self.inputChannels(id) else { return nil }
+            return QuAudioDevice(uid: uid, name: name, channels: channels, sampleRate: rate, isUSB: true)
         }
     }
 

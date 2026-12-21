@@ -1,4 +1,5 @@
 import Foundation
+import CoreAudio
 import QuAudio
 
 private var failures = 0
@@ -53,6 +54,33 @@ private func testMetering() {
         check(fresh[2].peakDB > 0, "keep above-full-scale values for overload indication")
         check(fresh[31].peakDB == -120, "no stale peak after previous full-scale signal")
     }
+}
+
+private func testStreamConfiguration() {
+    // Reproduce the variable-length AudioBufferList returned by the input scope.
+    func count(_ channels: [UInt32], declared: UInt32? = nil, truncate: Int = 0) -> Int? {
+        func buffer(_ channels: UInt32) -> AudioBuffer {
+            AudioBuffer(mNumberChannels: channels, mDataByteSize: 0, mData: nil)
+        }
+        let list = AudioBufferList(mNumberBuffers: declared ?? UInt32(channels.count),
+                                   mBuffers: buffer(channels.first ?? 0))
+        var bytes = withUnsafeBytes(of: list) { Data($0) }
+        for n in channels.dropFirst() {
+            withUnsafeBytes(of: buffer(n)) { bytes.append(contentsOf: $0) }
+        }
+        bytes.removeLast(truncate)
+        return bytes.withUnsafeBytes { CoreInputDriver.inputChannelCount(in: $0) }
+    }
+    check(count([32]) == 32, "one interleaved input buffer")
+    check(count([8, 16, 8]) == 32, "sum all input streams")
+    check(count(Array(repeating: 1, count: 32)) == 32, "32 single-channel buffers")
+    check(count([16, 15]) == 31, "an incomplete input bank does not qualify as 32 tracks")
+    check(count([32, 1]) == 33, "extra inputs must not be ignored")
+    check(count([]) == nil && count([32, 0]) == nil, "reject empty configurations and empty streams")
+    check(count([32], declared: .max) == nil, "a corrupt buffer count cannot escape the allocation")
+    check(count([16, 16], truncate: 1) == nil, "reject a truncated final buffer")
+    check(count([32], truncate: MemoryLayout<AudioBufferList>.size) == nil, "reject missing header")
+    check(count([.max, 1]) == nil, "reject an overflowing channel count")
 }
 
 private func testInputs() {
@@ -150,6 +178,7 @@ private final class FakeStream: AudioInputStream {
 }
 
 testMetering()
+testStreamConfiguration()
 testInputs()
 if failures > 0 { exit(1) }
 print("QuAudio passed \(checks) checks with synthetic inputs.")
