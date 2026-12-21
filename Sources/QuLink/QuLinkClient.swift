@@ -47,17 +47,15 @@ public final class QuLinkClient {
         clock.schedule(deadline: .now() + .milliseconds(300), repeating: .milliseconds(300))
         clock.setEventHandler { [weak self, weak connection] in
             guard let self, let connection, self.socket === connection else { return }
-            if !self.decoder.snapshot.isSynced && self.now - self.began > 10 {
-                self.finish("Sync timed out. Check the IP and other MIDI controllers.")
+            let now = self.now
+            let ready = connection.state == .ready
+            if let error = Self.timeoutError(synced: self.decoder.snapshot.isSynced, ready: ready,
+                                             elapsed: now - self.began, idle: now - self.lastRead) {
+                self.finish(error)
                 return
             }
-            guard case .ready = connection.state else { return }
-            if self.now - self.lastRead > 4 {
-                self.finish("No response from the desk. Reconnect to refresh.")
-                return
-            }
-            self.request(QuStream.activeSense)
-            if self.pending || (self.now - self.lastMeter > 1 && !self.decoder.snapshot.meters.isEmpty) {
+            if ready { self.request(QuStream.activeSense) }
+            if self.pending || (now - self.lastMeter > 1 && !self.decoder.snapshot.meters.isEmpty) {
                 self.publish()
             }
         }
@@ -67,6 +65,18 @@ public final class QuLinkClient {
     }
 
     public func stop() { finish(nil) }
+
+    @_spi(Testing)
+    public static func timeoutError(synced: Bool, ready: Bool, elapsed: TimeInterval, idle: TimeInterval) -> String? {
+        if !synced && elapsed > 10 {
+            return "Sync timed out. Check the IP and other MIDI controllers."
+        }
+        // Once a desk is visible its readings must expire even if TCP is waiting.
+        if (ready || synced) && idle > 4 {
+            return "No response from the desk. Reconnect to refresh."
+        }
+        return nil
+    }
 
     private static func isLocal(_ ip: [UInt8]) -> Bool {
         ip.count == 4 && (ip[0] == 10 || (ip[0] == 172 && (16...31).contains(ip[1])) ||

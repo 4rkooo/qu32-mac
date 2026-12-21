@@ -1,5 +1,5 @@
 import Foundation
-import QuLink
+@_spi(Testing) import QuLink
 
 // Synthetic byte fixtures. No desk is required or contacted by these tests.
 var checks = 0
@@ -110,6 +110,17 @@ meterStream.receive(frame([0x13, 0x20, 0x7c, 0]))
 check(meterStream.snapshot.meters.isEmpty && meterStream.snapshot.masterMeters.isEmpty, "discard truncated meter frames")
 meterStream.receive(frame([2, 0x23] + [UInt8](repeating: 65, count: 10_000)) + level(0x23, 0x62))
 check(meterStream.snapshot.names.isEmpty && meterStream.snapshot.faders[4] == 0, "recover from an overlong SysEx message")
+// Simulate a lost path without opening a socket. A stalled connection may
+// leave .ready without ever delivering a read error.
+func timedOut(_ synced: Bool, ready: Bool, elapsed: Double, idle: Double) -> Bool {
+    QuLinkClient.timeoutError(synced: synced, ready: ready, elapsed: elapsed, idle: idle) != nil
+}
+check(!timedOut(false, ready: false, elapsed: 6, idle: 6), "allow initial connection time")
+check(timedOut(false, ready: false, elapsed: 11, idle: 11), "initial connection expires")
+check(timedOut(false, ready: true, elapsed: 11, idle: 0), "busy but incomplete sync expires")
+check(timedOut(true, ready: true, elapsed: 20, idle: 4.1), "silent peer expires")
+check(timedOut(true, ready: false, elapsed: 20, idle: 4.1), "stalled path expires even outside ready state")
+check(!timedOut(true, ready: true, elapsed: 20, idle: 0.3), "responsive desk stays connected")
 print("QuLink: \(checks - failures)/\(checks) checks passed")
 if failures > 0 { exit(1) }
 
