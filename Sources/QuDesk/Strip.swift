@@ -126,20 +126,19 @@ struct ChannelStrip: View {
                 .accessibilityElement(children:.ignore).accessibilityLabel(data.title + " fader")
                 .accessibilityValue(Fader.text(data.db)+" dB")
                 .accessibilityAdjustableAction { direction in
-                    if let db = data.db { adjust?(min(10,max(-60,db+(direction == .increment ? 0.5 : -0.5)))) }
+                    if let db = Fader.nudge(data.db, up: direction == .increment) { adjust?(db) }
                 }
     }
     private func stepButton(up: Bool) -> some View {
-        let step: Double = up ? 0.5 : -0.5
+        let next = Fader.nudge(data.db, up: up)
         let name = data.title + (up ? " up" : " down") + " half a decibel"
         return Button {
-            guard let db = data.db else { return }
-            adjust?(min(10, max(-60, db + step)))
+            if let next { adjust?(next) }
         } label: {
             Image(systemName: up ? "plus" : "minus")
                 .font(.system(size:11,weight:.bold)).frame(maxWidth:.infinity).frame(height:26)
                 .background(Color.line).cornerRadius(4)
-        }.buttonStyle(.plain).help(name).accessibilityLabel(Text(name))
+        }.buttonStyle(.plain).disabled(next == nil).help(name).accessibilityLabel(Text(name))
     }
     @ViewBuilder private var nudges: some View {
         if adjust != nil {

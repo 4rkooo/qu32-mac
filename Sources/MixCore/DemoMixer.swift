@@ -59,8 +59,12 @@ public final class DemoMixer {
         manualEdit()
     }
 
+    public func mutedByDCA(_ channel: Int) -> Bool {
+        bandMuted && (1...5).contains(channel)
+    }
+
     public func muted(_ channel: Int, mix: Int = 0) -> Bool {
-        (bandMuted && (1...5).contains(channel)) || mutes.contains(Send(channel: channel, mix: channel == 0 ? mix : 0))
+        mutedByDCA(channel) || mutes.contains(Send(channel: channel, mix: channel == 0 ? mix : 0))
     }
 
     public func setMute(_ value: Bool, channel: Int, mix: Int = 0) {

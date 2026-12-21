@@ -43,6 +43,12 @@ public enum Fader {
         let level = p < 0.35 ? -60 + (max(p, 0.025) - 0.025) / 0.008125 : -20 + (min(p, 1) - 0.35) * 30 / 0.65
         return (level * 2).rounded() / 2
     }
+    /// Off sends stay off until deliberately moved with the fader.
+    public static func nudge(_ db: Double?, up: Bool) -> Double? {
+        guard let db, db.isFinite else { return nil }
+        let newValue = min(10, max(-60, db + (up ? 0.5 : -0.5)))
+        return newValue == db ? nil : newValue
+    }
     public static func text(_ db: Double?) -> String {
         guard let db else { return "—" }
         guard db.isFinite else { return "−∞" }

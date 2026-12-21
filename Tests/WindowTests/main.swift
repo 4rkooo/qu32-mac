@@ -20,4 +20,19 @@ model.edit(4, db: 10)
 model.mute(4)
 model.pick(mode: .rehearsal)
 precondition(model.strip(4).db == original && model.strip(4).muted == false)
-print("Window passed • demo isolated from read-only data and commands")
+
+// Direct edits must not shift a different fader under the pointer in compact mode.
+let visible = model.selection.visible(count: 3)
+model.edit(3, db:-2.5)
+model.edit(3, db:-2)
+let stayedPut = model.selection.visible(count:3) == visible
+if !stayedPut { print("FAIL: direct edit moved compact strips") }
+model.ask("Mute Kick")
+model.ask("Mute the band")
+model.mute(1)
+let explained = model.notice.contains("Band DCA")
+model.ask("Unmute the band")
+let independentMute = model.strip(1).muted == true && explained
+if !independentMute { print("FAIL: DCA toggle cleared the channel mute or didn't explain the lock") }
+if !stayedPut || !independentMute { exit(1) }
+print("Window passed • isolation, stable compact edits and independent mutes")

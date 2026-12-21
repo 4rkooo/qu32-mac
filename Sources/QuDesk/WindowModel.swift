@@ -13,7 +13,6 @@ final class WindowModel: ObservableObject {
     @Published var address = ""
     @Published var uid = ""
     @Published var draft = ""
-    @Published var compact = false
     private var desk = DemoMixer()
     private let link = QuLinkClient()
     private let monitor = QuAudioMonitor(driver: CoreInputDriver())
@@ -48,12 +47,15 @@ final class WindowModel: ObservableObject {
     func edit(_ ch:Int, db: Double) {
         guard selection.permitsEditing else { return }
         desk.setLevel(db,channel:ch,mix:selection.mix)
-        if ch != 0 { focus(ch) }
         notice = "\(strip(ch).title)  ·  \(selection.destination)  ·  \(Fader.text(db)) dB"
     }
     func mute(_ ch:Int) {
         guard selection.permitsEditing else { return }
         let mix = selection.mix
+        guard !desk.mutedByDCA(ch) else {
+            notice = "Band DCA is muted. Unmute the band first. Individual mutes are unchanged."
+            return
+        }
         desk.setMute(!desk.muted(ch,mix:mix), channel:ch, mix:mix)
         let muted = desk.muted(ch,mix:mix)
         notice = "\(strip(ch).title) \(muted ? "muted" : "unmuted") · " + (ch == 0 ? selection.destination : "all demo mixes")
