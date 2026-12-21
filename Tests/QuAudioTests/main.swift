@@ -55,6 +55,83 @@ private func testMetering() {
     }
 }
 
+private func testInputs() {
+    func device(_ name: String, _ channels: Int = 32, rate: Double = 48_000, usb: Bool = true) -> QuAudioDevice? {
+        QuAudioDevice(uid: "test-uid", name: name, channels: channels, sampleRate: rate, isUSB: usb)
+    }
+    check(device("Qu-32") != nil, "the original Qu-32 USB stream qualifies")
+    check(device("Allen & Heath QU32 USB Audio") != nil, "manufacturer prefix accepted")
+    check(device("Qu-32", 2) == nil, "reject a two-channel microphone")
+    check(device("Qu-32", rate: 44_100) == nil, "do not change the device sample rate")
+    check(device("Qu-32", usb: false) == nil, "aggregate or virtual devices are not a Qu USB device")
+    check(device("Qu-320") == nil, "reject partial name matches")
+    check(device("Studio USB") == nil, "reject unrelated 32-channel interfaces")
+    check(!QuAudioDevice.matches("Qu-32", uid: ""), "must have a device identity")
+
+    let driver = FakeAudioDriver()
+    let monitor = QuAudioMonitor(driver: driver)
+    var report = AudioSnapshot()
+    var updates = 0
+    monitor.onUpdate = {
+        check(Thread.isMainThread, "UI delivery on main thread")
+        report = $0
+        updates += 1
+    }
+    func waitFor(_ predicate: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(1.0)
+        while !predicate() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        return predicate()
+    }
+    monitor.refresh()
+    check(waitFor { updates > 0 && report.devices.count == 1 }, "list eligible USB inputs without starting")
+    monitor.start(uid: "not-present")
+    check(waitFor { updates >= 2 } && report.activeUID == nil && driver.opens == 0, "never switch an unknown UID to a default device")
+    monitor.start(uid: "test-uid")
+    check(waitFor { driver.reply != nil }, "explicit start requests permission")
+    monitor.stop()
+    driver.reply?(true)
+    check(waitFor { report.status == "USB stopped" } && report.activeUID == nil && driver.opens == 0, "late authorization cannot resurrect a stopped input")
+    driver.reply = nil
+    monitor.start(uid: "test-uid")
+    check(waitFor { driver.reply != nil }, "can retry after cancellation")
+    driver.reply?(false)
+    check(waitFor { report.status.contains("permission denied") } && driver.opens == 0, "permission denial never opens input")
+    driver.reply = nil
+    monitor.start(uid: "test-uid")
+    check(waitFor { driver.reply != nil }, "can retry after denial")
+    driver.reply?(true)
+    check(waitFor { report.activeUID == "test-uid" && report.meters.count == 32 } && driver.opens == 1, "capture binds only to selected UID")
+    driver.available = false
+    monitor.refresh()
+    check(waitFor { report.activeUID == nil && report.meters.isEmpty && report.devices.isEmpty } && driver.closed, "loss of device clears old readings and stops capture")
+}
+
+private final class FakeAudioDriver: AudioInputDriver {
+    var available = true
+    var reply: ((Bool) -> Void)?
+    var opens = 0
+    var closed = false
+    func devices() -> [QuAudioDevice] {
+        guard available, let input = QuAudioDevice(uid: "test-uid", name: "Qu-32", channels: 32, sampleRate: 48_000, isUSB: true) else { return [] }
+        return [input]
+    }
+    func authorize(_ completion: @escaping (Bool) -> Void) { reply = completion }
+    func open(_ input: QuAudioDevice, window: MeterWindow) throws -> AudioInputStream {
+        opens += 1
+        [Float](repeating: 0.25, count: 32).withUnsafeBufferPointer { _ = window.append(interleaved: $0) }
+        return FakeStream { self.closed = true }
+    }
+}
+
+private final class FakeStream: AudioInputStream {
+    let stop: () -> Void
+    init(_ stop: @escaping () -> Void) { self.stop = stop }
+    func close() { stop() }
+}
+
 testMetering()
+testInputs()
 if failures > 0 { exit(1) }
 print("QuAudio passed \(checks) checks with synthetic inputs.")
