@@ -93,5 +93,91 @@ for phrase in [
     check(snapshot(desk) == before && !reply.isEmpty, "Refuse or clarify: \(phrase)")
 }
 
+do {
+    let desk = DemoMixer()
+    let id = UUID()
+    _ = desk.command("More keys in Mix 2", requestID: id)
+    _ = desk.command("More keys in Mix 2", requestID: id)
+    check(desk.level(4, mix: 2) == -9.5, "Retrying an identified request moves exactly once.")
+    desk.setLevel(-8, channel: 4, mix: 2)
+    desk.setLevel(-9.5, channel: 4, mix: 2)
+    check(desk.undo().contains("manual") && desk.level(4, mix: 2) == -9.5, "Manual edit and return invalidates an old undo.")
+    _ = desk.command("A little more")
+    check(desk.level(4, mix: 2) == -9.5, "No follow-up after manual change.")
+}
+
+do {
+    let desk = DemoMixer()
+    let room = desk.level(4, mix: 0)
+    _ = desk.command("The main keys are too loud.")
+    check(desk.level(4, mix: 0) == room - 0.5, "Default complaints to the room.")
+    _ = desk.command("Turn down the keys on the stream.")
+    check(desk.level(4, mix: 9) == -17.5, "Keep the stream independent.")
+    desk.stop()
+    let afterStop = snapshot(desk)
+    _ = desk.command("a little less")
+    check(snapshot(desk) == afterStop, "Stop clears follow-up context without muting.")
+    desk.setLevel(-.infinity, channel: 4, mix: 2)
+    _ = desk.command("more piano in mix 2")
+    check(desk.level(4, mix: 2) == -.infinity, "Do not raise an off send.")
+    _ = desk.command("Set Main Keys to -9 dB")
+    check(desk.level(4, mix: 0) == -9, "Handle an explicit bounded absolute target.")
+    _ = desk.command("Set Main Keys to -35 dB")
+    check(desk.level(4, mix: 0) == -9, "Do not partially apply an excessive absolute move.")
+    _ = desk.command("raise Mix 2 master by 1.5 dB")
+    check(desk.level(0, mix: 2) == 0, "A master is limited to 1 dB per request.")
+    _ = desk.command("raise Mix 2 master by 1 dB")
+    check(desk.level(0, mix: 2) == 1, "An explicit master target is accepted.")
+}
+
+do {
+    let desk = DemoMixer()
+    let before = snapshot(desk)
+    check(desk.command("I can't hear the pastor").contains("muted"), "Explain an observed mute without changing it.")
+    check(snapshot(desk) == before, "A troubleshooting question does not unmute a microphone.")
+    _ = desk.command("Unmute Pastor")
+    check(!desk.muted(8), "An explicit single-channel unmute works.")
+    _ = desk.undo()
+    check(desk.muted(8), "Undo restores the original mute.")
+    _ = desk.command("mute the band")
+    check((1...5).allSatisfy { desk.muted($0) } && !desk.muted(6), "DCA targets only its verified members.")
+    _ = desk.command("Unmute Bass")
+    check(desk.muted(3), "Unmuting one member cannot unmute a muted DCA.")
+    desk.setMute(true, channel: 1)
+    _ = desk.command("Unmute Band")
+    check(desk.muted(1) && !desk.muted(3), "DCA mute preserves an independent input mute.")
+    _ = desk.command("Mute Guitar")
+    desk.setMute(false, channel: 5)
+    desk.setMute(true, channel: 5)
+    _ = desk.undo()
+    check(desk.muted(5), "A manual mute wins even if its value returned to the previous state.")
+}
+
+do {
+    let desk = DemoMixer()
+    let before = snapshot(desk)
+    check(desk.command("Turn down gain 5 dB").contains("Which input"), "A gain request needs a named channel.")
+    let reply = desk.command("Main Keys")
+    check(reply.contains("manual") && reply.contains("25") && desk.lastChannel == 4, "An answer completes guidance only.")
+    check(snapshot(desk) == before, "Never substitute a fader for protected input gain.")
+    _ = desk.command("More keys in Mix 2")
+    _ = desk.command("Turn down gain 5 dB")
+    _ = desk.command("a little more")
+    check(desk.level(4, mix: 2) == -9.5, "Never reuse a previous send to resolve a gain request.")
+}
+
+do {
+    let desk = DemoMixer()
+    for _ in 0..<3 { _ = desk.command("Raise keys by 2 dB") }
+    check(desk.level(4, mix: 0) == -4, "Limit repeated assistant movement to 4 dB per input.")
+    _ = desk.command("Raise room master")
+    check(desk.level(0, mix: 0) == 0, "A master cannot bypass a member's cumulative movement limit.")
+    for _ in 0..<3 { _ = desk.command("raise Mix 3 master by 1 dB") }
+    check(desk.level(0, mix: 3) == 2, "Limit master movement to 2 dB.")
+    _ = desk.command("raise the keys in mix 3 by 2 dB")
+    _ = desk.command("raise the keys in mix 3 by 1 dB")
+    check(desk.level(4, mix: 3) == -9, "Account for master and input moves together.")
+}
+
 if failures != 0 { print("MixCore: \(failures) of \(checks) checks failed"); exit(1) }
 print("MixCore: \(checks) checks passed")
