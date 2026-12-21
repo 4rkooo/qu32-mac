@@ -17,9 +17,10 @@ done
 Scripts/test-window.sh
 if [[ ${1:-} == test ]]; then exit; fi
 app="$out/Qu-32.app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Resources/QuDesk.icns "$app/Contents/Resources/"
 cp Resources/Info.plist "$app/Contents/"
 swiftc "${flags[@]}" -parse-as-library -module-name QuDesk Sources/QuDesk/*.swift "${libs[@]}" -o "$app/Contents/MacOS/QuDesk"
 codesign --force --sign - "$app"
-codesign --verify --strict "$app"
+Scripts/test-bundle.sh "$app"
 echo "$app"
