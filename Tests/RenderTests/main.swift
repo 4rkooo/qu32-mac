@@ -1,6 +1,19 @@
 import SwiftUI
 import DeskKit
 import QuAudio
+import MixCore
+import CoreAudio
+@_spi(Testing) import QuVoice
+
+private struct NoCapture: VoiceDriver {
+    let offlineAvailable = true
+    func devices() -> [VoiceDevice] { [] }
+    func requestSpeech(_ completion: @escaping (Bool) -> Void) { fatalError("Unexpected access") }
+    func requestMicrophone(_ completion: @escaping (Bool) -> Void) { fatalError("Unexpected access") }
+    func makeStream(uid: String, receive: @escaping (VoiceEvent) -> Void) -> VoiceStream {
+        fatalError("Render must never open a microphone")
+    }
+}
 
 /// Exercise the real analyzer and meter grid with a known, synthetic input.
 private final class SyntheticUSB: AudioInputDriver, AudioInputStream {
@@ -38,7 +51,7 @@ struct WindowPreview {
         app.appearance = NSAppearance(named: .darkAqua)
         let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let model = WindowModel(inputDriver: SyntheticUSB())
+        let model = WindowModel(inputDriver: SyntheticUSB(), voice:VoiceController(driver:NoCapture()))
         let window = DeskWindow(model: model)
         func capture(_ name: String, _ width: CGFloat, _ height: CGFloat) throws {
             let size = NSSize(width: width, height: height)
@@ -64,8 +77,38 @@ struct WindowPreview {
         try capture("Side window", 510, 670)
         window.toggleWidth()
         precondition(window.contentView!.frame.width >= 800)
+        model.show(.processing)
+        var input = model.processing
+        input.highPassEnabled = true
+        input[.low].gain = 2
+        input[.lowMid].gain = -4
+        input[.highMid].gain = 3
+        input[.high].gain = 1.5
+        model.updateProcessing(input)
+        try capture("EQ",1110,700)
+        model.ask("Lower Main Keys input gain by 5 dB")
+        precondition(model.startAtInput && model.processing.preampGain == 30)
+        try capture("Preamp",490,600)
+        var church = ChurchProfile(name: "Sunday rehearsal")
+        church.inputs[4] = ProfileEntry(nickname:"Grand Piano", observedName:"Main Keys",usbTrack:14)
+        church.mixes[2] = ProfileEntry(nickname:"Stage Left", observedName:"Drummer")
+        try model.apply(profile:church)
+        model.show(.profile)
+        try capture("Profile",1110,700)
+        try capture("ProfileCompact",490,600)
+        model.show(.groups)
+        try capture("Groups",1110,700)
+        try capture("GroupsCompact",490,600)
+        model.show(.history)
+        try capture("History",510,650)
+        model.show(.voice)
+        try capture("Voice",945,680)
         model.pick(mode: .monitor)
         try capture("Read only", 510, 640)
+        model.show(.path)
+        try capture("Path", 510, 650)
+        model.show(.check)
+        try capture("Check", 1110, 700)
         model.pick(mode: .usb)
         model.startAudio()
         try capture("USB meters", 1110, 720)
