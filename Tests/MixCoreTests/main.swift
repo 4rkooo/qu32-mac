@@ -202,6 +202,12 @@ do {
     check(desk.lastChannel == 32 && desk.lastMix == 7, "Spoken two-word input and stereo mix.")
     check(desk.command("Turn down gain five decibels").contains("Which input"), "Spoken gain needs an input.")
     check(desk.command("Channel four").contains("25"), "Spoken gain reply stays manual.")
+    _ = desk.command("Turn down gain 5 decibels")
+    check(desk.command("Channel four").contains("25"), "Numeric gain and spoken unit.")
+    _ = desk.command("Raise channel four in mix two by half a decibel")
+    check(desk.level(4, mix: 2) == -9.0, "Half a decibel can be spoken.")
+    _ = desk.command("Lower channel four in mix two by zero point five decibels")
+    check(desk.level(4, mix: 2) == -9.5, "A spoken decimal can reverse a level step.")
     let before = snapshot(desk)
     for text in ["Turn up channel zero", "Lower input thirty three", "Mute channel forty",
                  "More keys in bus six", "Raise channel four or five", "Raise bass by three decibels",
@@ -248,17 +254,29 @@ func testProfiles() throws {
     check(try issue("Grand Piano", desk: desk).contains("25"), "A nickname answers a gain question without changing levels.")
     _ = try issue("Grand Piano is too loud", desk: desk)
     check(desk.level(4, mix: 0) == -8.5, "Alias in natural language volume complaint.")
+    _ = try issue("Set Grand Piano to -8 dB", desk: desk)
+    check(desk.level(4, mix: 0) == -8, "Named absolute target preserves explicit dB value.")
+    _ = try issue("Give Stage Left a little more Grand Piano", desk: desk)
+    check(desk.level(4, mix: 2) == -9.5, "A named feed may lead the request.")
+    _ = try issue("Stage Left needs less Grand Piano", desk: desk)
+    check(desk.level(4, mix: 2) == -10, "A named feed supports 'needs' phrasing.")
+    _ = try issue("Raise Stage Left master", desk: desk)
+    check(desk.level(0, mix: 2) == 0.5, "Master level requires an explicit master target.")
     let before = snapshot(desk)
     for text in ["Don't raise Grand Piano", "Mute Grand Piano and lead", "Raise Grand Piano or guitar",
                  "Do not unmute Grand Piano", "Give the drummer more Grand Piano then mute bass",
                  "Lower Grand Piano in Stage Left and room", "More Grand Piano in Stage Left only if muted",
                  "More Grand Piano player", "I want to know how to raise Grand Piano", "Mute Stage Left",
+                 "Give Stage Left more Grand Piano in the room", "Stage Left needs more Grand Piano in the stream",
                  "Turn down Grand Piano gain by 5 dB", "Set Grand Piano trim to -1 dB"] {
         _ = try? issue(text, desk: desk)
         check(snapshot(desk) == before, "Reject partial or unsafe requests using aliases: \(text)")
     }
     check((try? received.resolve("Mute Grand Piano", inputNames: [:], mixNames: mixes)) == nil, "Unknown input blocks nickname.")
     check((try? received.resolve("More Grand Piano in Stage Left", inputNames: inputs, mixNames: [2: "Subs"])) == nil, "Stale destination blocks send.")
+    let collision = [4: "Main Keys", 11: "Grand Piano"]
+    check((try? received.resolve("Mute Grand Piano", inputNames: collision, mixNames: mixes)) == nil, "Another desk strip already has this name.")
+    check(received.mismatches(inputNames: collision, mixNames: mixes).count == 1, "Show conflicts before an ambiguous command.")
     check((try? received.resolve("Stop", inputNames: [:], mixNames: [:])) != nil, "Stop stays available with a stale mapping.")
 
     func reject(_ description: String, _ change: (inout ChurchProfile) -> Void) {
@@ -278,7 +296,8 @@ func testProfiles() throws {
     reject("Keep note size bounded") { $0.inputs[4]?.note = String(repeating: "x", count: 161) }
     reject("No control characters") { $0.name = "Name\nChannel" }
     for name in ["band", "room", "pastor", "lead singer", "channel six", "channel 99", "bus 1", "Mix 9",
-                 "Stop", "mute bass", "bass and keys", "keys in mix two", "never guitar", "gain", "phantom power"] {
+                 "Stop", "mute bass", "bass and keys", "keys in mix two", "never guitar", "gain", "phantom power", "go back", "that's enough",
+                 "leave it", "put it back", "ch99", "dont-mute-bass"] {
         reject("Reject built-in conflicts and command fragments: \(name)") { $0.inputs[4]?.nickname = name }
     }
     check((try? ChurchProfile.decode(Data(repeating: 32, count: ChurchProfile.maxBytes+1))) == nil, "Bound file size.")
@@ -287,6 +306,9 @@ func testProfiles() throws {
     object["version"] = 2
     check((try? ChurchProfile.decode(JSONSerialization.data(withJSONObject: object))) == nil, "Unsupported schema.")
     object["version"] = 1
+    object["model"] = "Qu-16"
+    check((try? ChurchProfile.decode(JSONSerialization.data(withJSONObject: object))) == nil, "Wrong desk model.")
+    object["model"] = "Qu-32"
     let rows = object["inputs"] as! [Any]
     object["inputs"] = rows + rows
     check((try? ChurchProfile.decode(JSONSerialization.data(withJSONObject: object))) == nil, "No duplicate input entries in a file.")
