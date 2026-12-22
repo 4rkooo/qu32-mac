@@ -192,5 +192,107 @@ do {
     check(desk.level(4, mix: 3) == -9, "Account for master and input moves together.")
 }
 
+// Speech produces a mix of digits and small English cardinals. A number must
+// still be attached to its channel, mix or unit in the supported grammar.
+do {
+    let desk = DemoMixer()
+    _ = desk.command("Turn up channel four in mix two")
+    check(desk.level(4, mix: 2) == -9.5, "Spoken channel and mix numbers.")
+    _ = desk.command("Raise input thirty-two in bus seven by one decibel")
+    check(desk.lastChannel == 32 && desk.lastMix == 7, "Spoken two-word input and stereo mix.")
+    check(desk.command("Turn down gain five decibels").contains("Which input"), "Spoken gain needs an input.")
+    check(desk.command("Channel four").contains("25"), "Spoken gain reply stays manual.")
+    let before = snapshot(desk)
+    for text in ["Turn up channel zero", "Lower input thirty three", "Mute channel forty",
+                 "More keys in bus six", "Raise channel four or five", "Raise bass by three decibels",
+                 "Turn up channel nine in mix two and three", "Turn down channel four in mix too"] {
+        _ = desk.command(text)
+        check(snapshot(desk) == before, "No guess for ambiguous or unsupported number: \(text)")
+    }
+}
+
+func testProfiles() throws {
+    let inputs = [4: "Main Keys", 11: "Choir"]
+    let mixes = [2: "Drummer", 9: "Stream"]
+    var profile = ChurchProfile()
+    profile.name = "Example Church"
+    profile.inputs[4] = ProfileEntry(nickname: "Grand Piano", observedName: "Main Keys", usbTrack: 12, note: "Direct")
+    profile.mixes[2] = ProfileEntry(nickname: "Stage Left", observedName: "Drummer")
+    let bytes = try profile.encoded()
+    let received = try ChurchProfile.decode(bytes)
+    check(profile == received, "A profile round-trips between independent machines.")
+    check(try received.encoded() == bytes, "Profile exports are deterministic.")
+    let json = String(decoding: bytes, as: UTF8.self)
+    check(!json.contains("fader") && !json.contains("recording") && !json.contains("UID"), "No live values or per-Mac device metadata.")
+    check(received.mismatches(inputNames: inputs, mixNames: mixes).isEmpty, "Layout verified.")
+    check(received.mismatches(inputNames: [:], mixNames: [2: "Vocal"]).count == 2, "Missing or changed labels invalidate references.")
+    check(received.inputs[4]?.matches(" Main Keys ") == true && received.inputs[4]?.matches(nil) == false, "Match labels only with current evidence.")
+
+    func issue(_ text: String, desk: DemoMixer) throws -> String {
+        desk.command(try received.resolve(text, inputNames: inputs, mixNames: mixes))
+    }
+    for text in ["More grand piano in the drummer’s ears", "More Grand Piano in Stage Left", "Turn up the GRAND PIANO in the stage left",
+                 "More grand piano in mix two", "Give the drummer a little more Grand Piano",
+                 "Raise Grand Piano in Stage Left by 0.5 dB"] {
+        let desk = DemoMixer(), desired = DemoMixer()
+        desired.setLevel(-9.5, channel: 4, mix: 2)
+        _ = try issue(text, desk: desk)
+        check(snapshot(desk) == snapshot(desired), "Resolve nicknames without touching the room: \(text)")
+    }
+    let desk = DemoMixer()
+    _ = try issue("Mute Grand Piano", desk: desk)
+    check(desk.muted(4), "Named channel mute.")
+    _ = try issue("Undo", desk: desk)
+    check(!desk.muted(4), "Undo works with a profile.")
+    _ = try issue("Turn down gain five decibels", desk: desk)
+    check(try issue("Grand Piano", desk: desk).contains("25"), "A nickname answers a gain question without changing levels.")
+    _ = try issue("Grand Piano is too loud", desk: desk)
+    check(desk.level(4, mix: 0) == -8.5, "Alias in natural language volume complaint.")
+    let before = snapshot(desk)
+    for text in ["Don't raise Grand Piano", "Mute Grand Piano and lead", "Raise Grand Piano or guitar",
+                 "Do not unmute Grand Piano", "Give the drummer more Grand Piano then mute bass",
+                 "Lower Grand Piano in Stage Left and room", "More Grand Piano in Stage Left only if muted",
+                 "More Grand Piano player", "I want to know how to raise Grand Piano", "Mute Stage Left",
+                 "Turn down Grand Piano gain by 5 dB", "Set Grand Piano trim to -1 dB"] {
+        _ = try? issue(text, desk: desk)
+        check(snapshot(desk) == before, "Reject partial or unsafe requests using aliases: \(text)")
+    }
+    check((try? received.resolve("Mute Grand Piano", inputNames: [:], mixNames: mixes)) == nil, "Unknown input blocks nickname.")
+    check((try? received.resolve("More Grand Piano in Stage Left", inputNames: inputs, mixNames: [2: "Subs"])) == nil, "Stale destination blocks send.")
+    check((try? received.resolve("Stop", inputNames: [:], mixNames: [:])) != nil, "Stop stays available with a stale mapping.")
+
+    func reject(_ description: String, _ change: (inout ChurchProfile) -> Void) {
+        var invalid = profile
+        change(&invalid)
+        check((try? invalid.validate()) == nil && (try? invalid.encoded()) == nil, description)
+    }
+    reject("Duplicate across inputs and mixes") { $0.inputs[4]?.nickname = "  stage   LEFT  " }
+    reject("Input number is outside the Qu-32") { $0.inputs[33] = ProfileEntry(nickname: "Aux", observedName: "Aux") }
+    reject("No invented mix numbers") { $0.mixes[6] = ProfileEntry(nickname: "Aux", observedName: "Aux") }
+    reject("A USB track is one-based") { $0.inputs[4]?.usbTrack = 0 }
+    reject("A USB track cannot exceed 32") { $0.inputs[4]?.usbTrack = 33 }
+    reject("A USB track cannot name two sources") { $0.mixes[2]?.usbTrack = 12 }
+    reject("Observe a real label before mapping") { $0.inputs[4]?.observedName = " " }
+    reject("No empty aliases") { $0.inputs[4]?.nickname = "" }
+    reject("Keep alias size bounded") { $0.inputs[4]?.nickname = String(repeating: "a", count: 33) }
+    reject("Keep note size bounded") { $0.inputs[4]?.note = String(repeating: "x", count: 161) }
+    reject("No control characters") { $0.name = "Name\nChannel" }
+    for name in ["band", "room", "pastor", "lead singer", "channel six", "channel 99", "bus 1", "Mix 9",
+                 "Stop", "mute bass", "bass and keys", "keys in mix two", "never guitar", "gain", "phantom power"] {
+        reject("Reject built-in conflicts and command fragments: \(name)") { $0.inputs[4]?.nickname = name }
+    }
+    check((try? ChurchProfile.decode(Data(repeating: 32, count: ChurchProfile.maxBytes+1))) == nil, "Bound file size.")
+    check((try? ChurchProfile.decode(Data("{}".utf8))) == nil, "Missing fields fail.")
+    var object = try JSONSerialization.jsonObject(with: bytes) as! [String: Any]
+    object["version"] = 2
+    check((try? ChurchProfile.decode(JSONSerialization.data(withJSONObject: object))) == nil, "Unsupported schema.")
+    object["version"] = 1
+    let rows = object["inputs"] as! [Any]
+    object["inputs"] = rows + rows
+    check((try? ChurchProfile.decode(JSONSerialization.data(withJSONObject: object))) == nil, "No duplicate input entries in a file.")
+}
+do { try testProfiles() }
+catch { check(false, "Unexpected profile failure: \(error.localizedDescription)") }
+
 if failures != 0 { print("MixCore: \(failures) of \(checks) checks failed"); exit(1) }
 print("MixCore: \(checks) checks passed")
