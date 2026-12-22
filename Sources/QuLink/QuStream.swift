@@ -88,7 +88,9 @@ public struct QuStream {
         case 0x14 where payload.isEmpty && !snapshot.isSynced:
             snapshot.isSynced = true
             snapshot.isConnecting = false
-            snapshot.status = "Qu-32 · Read only"
+            let version = snapshot.firmware?.split(separator:".").compactMap { Int($0) } ?? []
+            let supported = version.count == 2 && version[0] == 1 && (90...99).contains(version[1])
+            snapshot.status = supported ? "Qu-32 · Read only" : "Unverified firmware · Compare readings at the desk"
             let prefix = Self.header + [channel]
             let channels = Array(0x20...0x3f) + Array(0x60...0x67)
             var reads = channels.map { prefix + [0x01, UInt8($0), 0xf7] }

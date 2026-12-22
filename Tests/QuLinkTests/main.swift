@@ -156,6 +156,10 @@ check(patch.snapshot == unchanged, "invalid values or indices don't overwrite kn
 patch.receive(endSync)
 patch.receive([0xc3, 1])
 check(patch.snapshot.paths.isEmpty, "scene change expires the patch")
+var legacy = QuStream()
+legacy.receive(frame([0x11, 3, 1, 82]) + endSync)
+check(legacy.snapshot.status.contains("firmware"), "flag unverified legacy protocol")
+check(!stream.snapshot.status.contains("firmware"), "do not alarm on 1.99")
 print("QuLink: \(checks - failures)/\(checks) checks passed")
 if failures > 0 { exit(1) }
 

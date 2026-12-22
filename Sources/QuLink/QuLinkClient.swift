@@ -48,6 +48,9 @@ public final class QuLinkClient {
             guard let self, let connection, self.socket === connection else { return }
             switch state {
             case .ready:
+                // Waiting for the OS network prompt is not desk inactivity.
+                // The overall sync deadline is still measured from connect.
+                self.lastRead = self.now
                 self.request(QuStream.stateRequest)
                 self.read(connection)
             case .failed(let error):
