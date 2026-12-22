@@ -14,6 +14,11 @@ for m in "${modules[@]}"; do
     "$out/${m}Tests"
     libs+=("-l$m")
 done
+for suite in GroupTests FXTests; do
+    swiftc "${flags[@]}" -lMixCore "Tests/$suite/main.swift" -o "$out/$suite"
+    "$out/$suite"
+done
+Scripts/test-bench.sh
 Scripts/test-window.sh
 if [[ ${1:-} == test ]]; then exit; fi
 app="$out/Qu-32.app"
