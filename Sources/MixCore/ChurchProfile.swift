@@ -140,6 +140,13 @@ public struct ChurchProfile: Equatable, Codable {
         return labels.contains { $0.key != slot && Self.identifier($0.value) == name }
     }
 
+    /// Use the same collision check on labels and on command targets.
+    public func activeEntry(input: Bool, slot: Int, labels: [Int:String]) -> ProfileEntry? {
+        guard let entry = (input ? inputs : mixes)[slot], entry.matches(labels[slot]),
+              !collides(entry, at: slot, labels: labels) else { return nil }
+        return entry
+    }
+
     public func mismatches(inputNames: [Int: String], mixNames: [Int: String]) -> [String] {
         var result = [String]()
         for (kind, group, observed) in [("Input", inputs, inputNames), ("Mix", mixes, mixNames)] {

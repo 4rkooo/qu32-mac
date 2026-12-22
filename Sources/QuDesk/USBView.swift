@@ -24,7 +24,7 @@ struct USBView: View {
                 }
             }
             Text(model.audio.status).foregroundColor(Color.focus)
-            Text("USB tracks can differ from input channels. Levels in dBFS. Monitoring continues across tabs until you press Stop.")
+            Text("Verify profile mappings against the USB patch. Levels in dBFS. Monitoring continues across tabs until you press Stop.")
                 .font(.caption).foregroundColor(Color.mutedText)
             ScrollView {
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:220),spacing:8)],spacing:8) {
@@ -50,6 +50,10 @@ struct USBView: View {
                         .frame(width:proxy.size.width*CGFloat(min(1,max(0,(peak+60)/60))))
                 }
             }.frame(height:7).cornerRadius(2)
+            if let name = model.usbLabel(track+1) {
+                Text("Profile  /  "+name).font(.caption).foregroundColor(Color.focus).lineLimit(1)
+                    .frame(maxWidth:.infinity, alignment:.leading)
+            }
         }.padding(10).background(Color.panel).cornerRadius(5)
     }
     private func show(_ db:Double?) -> String { db.map { $0 <= -120 ? "−∞" : String(format:"%.1f",$0) } ?? "—" }

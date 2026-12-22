@@ -166,3 +166,63 @@ dcaWindow.pick(mode:.rehearsal)
 dcaWindow.reset()
 precondition(dcaWindow.groups.slots.count == 1)
 print("DCA window passed • overlapping mutes, group undo and mode isolation")
+
+import CoreAudio
+@_spi(Testing) import QuVoice
+
+final class WindowMic: VoiceDriver, VoiceStream {
+    let offlineAvailable = true
+    var event: ((VoiceEvent)->Void)?
+    func devices() -> [VoiceDevice] {
+        [VoiceDevice(uid:"test",name:"Operator",channels:1,transport:kAudioDeviceTransportTypeBuiltIn)!]
+    }
+    func requestSpeech(_ completion: @escaping (Bool)->Void) { completion(true) }
+    func requestMicrophone(_ completion: @escaping (Bool)->Void) { completion(true) }
+    func makeStream(uid:String,receive:@escaping (VoiceEvent)->Void) -> VoiceStream {
+        event = receive
+        return self
+    }
+    func start() { event?(.listening) }
+    func finish() {}
+    func cancel() {}
+}
+let microphone = WindowMic()
+let speech = VoiceController(driver:microphone)
+let spoken = WindowModel(voice:speech)
+spoken.show(.voice)
+speech.select(uid:"test")
+speech.begin()
+speech.end()
+microphone.event?(.final("Give the drummer a little more Main Keys."))
+microphone.event?(.final("Give the drummer a little more Main Keys."))
+precondition(spoken.history.count == 1 && spoken.history[0].spoken && spoken.strip(4).db == -9.5)
+for interrupt in [{ spoken.show(.history) }, { spoken.focus(3) }, { spoken.pick(mix:1) },
+                  { spoken.draft = "unfinished" }, { spoken.pick(mode:.monitor) }] {
+    spoken.draft = ""
+    speech.begin()
+    speech.end()
+    interrupt()
+    microphone.event?(.final("Mute the band"))
+    precondition(spoken.history.count == 1 && !speech.isBusy)
+}
+print("Spoken window passed • one final response, cancellation on edits and stale speech")
+
+let testLink = QuLinkClient()
+let patch = WindowModel(link:testLink)
+var patchProfile = ChurchProfile()
+patchProfile.inputs[4] = ProfileEntry(nickname:"Piano", observedName:"Private", usbTrack:14)
+try patch.apply(profile:patchProfile)
+patch.pick(mode:.monitor)
+precondition(patch.usbLabel(14) == nil)
+testLink.onSnapshot?(simulated.snapshot)
+precondition(patch.usbLabel(14) == "CH 4 · Piano" && patch.usbLabel(4) == nil)
+precondition(patch.strip(4).title == "Piano")
+simulated.receive(sys + [2,0x24] + Array("Piano".utf8) + [0xf7])
+testLink.onSnapshot?(simulated.snapshot)
+precondition(patch.usbLabel(14) == nil && patch.strip(4).title == "Private")
+simulated.receive(sys + [2,0x23] + Array("Changed".utf8) + [0xf7])
+testLink.onSnapshot?(simulated.snapshot)
+precondition(patch.usbLabel(14) == nil && patch.strip(4).title == "Changed")
+testLink.onSnapshot?(QuSnapshot())
+precondition(patch.usbLabel(14) == nil && patch.strip(4).db == nil)
+print("Patch labels passed • user mapping only, stale, duplicate and disconnected names")

@@ -42,11 +42,12 @@ final class WindowModel: ObservableObject {
         selection.permitsEditing ? [.mixer, .processing, .groups, .profile, .voice, .history] : [.mixer, .path, .profile, .check]
     }
     private var desk = DemoMixer()
-    private let link = QuLinkClient()
+    private let link: QuLinkClient
     private let monitor: QuAudioMonitor
 
     init(inputDriver: AudioInputDriver = CoreInputDriver(), profileStore: ProfileStore? = nil,
-         voice: VoiceController = VoiceController()) {
+         voice: VoiceController = VoiceController(), link: QuLinkClient = QuLinkClient()) {
+        self.link = link
         self.profileStore = profileStore
         self.voice = voice
         monitor = QuAudioMonitor(driver: inputDriver)
@@ -210,8 +211,23 @@ final class WindowModel: ObservableObject {
     func stopAudio() { monitor.stop() }
     func close() { voice.cancel(); link.stop(); monitor.stop() }
 
+    /// Never infer a USB track from a channel number or use rehearsal labels.
+    func usbLabel(_ track: Int) -> String? {
+        guard network.isSynced else { return nil }
+        for input in [true,false] {
+            let entries = input ? profile.inputs : profile.mixes
+            let labels = input ? network.names : network.masterNames
+            guard let slot = entries.first(where:{ $0.value.usbTrack == track })?.key,
+                  let item = profile.activeEntry(input:input,slot:slot,labels:labels) else { continue }
+            let name = input ? "CH \(slot)" : DeskSelection.title(slot)
+            return "\(name) · \(item.nickname)"
+        }
+        return nil
+    }
+
     func busName(_ mix: Int) -> String {
-        if let alias = profile.mixes[mix], alias.matches(observedMixes[mix]) { return alias.nickname }
+        if profile.mixes[mix] != nil,
+           let alias = profile.activeEntry(input:false, slot:mix, labels:observedMixes) { return alias.nickname }
         if !selection.permitsEditing { return network.isSynced ? network.masterNames[mix] ?? "" : "" }
         switch mix { case 0: return "Room"; case 2: return "Drummer"; case 9: return "Stream"; default: return "" }
     }
@@ -221,7 +237,8 @@ final class WindowModel: ObservableObject {
         let selected = selection.channel == channel
         let bus = busName(mix)
         let rawName = selection.permitsEditing ? desk.name(channel) : (network.isSynced ? network.names[channel] : nil)
-        let alias = profile.inputs[channel].flatMap { $0.matches(rawName) ? $0.nickname : nil }
+        let alias = profile.inputs[channel] == nil ? nil :
+            profile.activeEntry(input:true, slot:channel, labels:observedInputs)?.nickname
         let mixName = bus.isEmpty ? selection.destination : bus
         if selection.permitsEditing {
             let level = desk.level(channel,mix:mix)
