@@ -3,7 +3,7 @@ import SwiftUI
 @main
 @MainActor
 final class QuDeskApp: NSObject, NSApplicationDelegate {
-    private let model = WindowModel()
+    private let model = WindowModel(profileStore: .local)
     private var window: DeskWindow?
 
     static func main() {
@@ -24,6 +24,8 @@ final class QuDeskApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationWillResignActive(_ notification: Notification) { model.voice.cancel() }
 
     func applicationWillTerminate(_ notification: Notification) { model.close() }
 

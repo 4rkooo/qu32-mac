@@ -121,6 +121,45 @@ check(timedOut(false, ready: true, elapsed: 11, idle: 0), "busy but incomplete s
 check(timedOut(true, ready: true, elapsed: 20, idle: 4.1), "silent peer expires")
 check(timedOut(true, ready: false, elapsed: 20, idle: 4.1), "stalled path expires even outside ready state")
 check(!timedOut(true, ready: true, elapsed: 20, idle: 0.3), "responsive desk stays connected")
+
+// Source and route observations are independent. An unreported switch isn't "off".
+var patch = QuStream()
+patch.receive(identity)
+func report(_ id: UInt8, _ value: UInt8, _ index: UInt8 = 0, input: UInt8 = 0x23) {
+    for byte in level(input, value, parameter:id, index:index) { patch.receive([byte]) }
+}
+report(0x57, 1)
+report(0x5d, 27)
+check(patch.snapshot.paths[4]?.source == nil, "cannot infer input source without USB selector")
+report(0x12, 0)
+check(patch.snapshot.paths[4]?.source == "dSNAKE 28", "remote patch is one based for display")
+report(0x12,1)
+check(patch.snapshot.paths[4]?.source == "USB", "USB return overrides preamp source")
+report(0x12,0); report(0x57,0)
+check(patch.snapshot.paths[4]?.source == "Local", "local mic source")
+report(0x18,1,7); report(0x55,1,1); report(0x50,0,1); report(0x50,1,6)
+let path = patch.snapshot.paths[4]!
+check(path.assigned == [0:true, 2:true] && path.preFader == [2:false, 9:true], "LR, mono and stereo destinations")
+check(path.preFader[1] == nil && path.assigned[9] == nil, "missing data remains unknown")
+report(0x40,0x41,7); report(0x40,0x03,7); report(0x5c,0x40,7)
+check(patch.snapshot.paths[4]?.dca == [2:true,4:false] && patch.snapshot.paths[4]?.muteGroups == [1:true], "group assignment flags")
+report(0x68,1); report(0x46,0); report(0x11,1); report(0x14,0); report(0x69,1,7)
+let unit = patch.snapshot.paths[4]!
+check(unit.compressor == true && unit.gate == false && unit.peq == true && unit.hpf == false && unit.localPhantom == true, "enabled vs bypassed")
+report(0x16,37,7); report(0x16,74,5)
+check(patch.snapshot.paths[4]?.pan == [0:37,7:74], "LR vs stereo pan")
+report(0x20,0x3f,1)
+check(patch.snapshot.paths[4]?.sendCodes[2] == 0x3f, "raw send retained for verification")
+let unchanged = patch.snapshot
+report(0x46,3); report(0x55,2,6); report(0x50,1,7); report(0x40,0x44,7); report(0x16,75,5)
+check(patch.snapshot == unchanged, "invalid values or indices don't overwrite known observations")
+patch.receive(endSync)
+patch.receive([0xc3, 1])
+check(patch.snapshot.paths.isEmpty, "scene change expires the patch")
+var legacy = QuStream()
+legacy.receive(frame([0x11, 3, 1, 82]) + endSync)
+check(legacy.snapshot.status.contains("firmware"), "flag unverified legacy protocol")
+check(!stream.snapshot.status.contains("firmware"), "do not alarm on 1.99")
 print("QuLink: \(checks - failures)/\(checks) checks passed")
 if failures > 0 { exit(1) }
 

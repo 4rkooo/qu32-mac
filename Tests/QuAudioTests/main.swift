@@ -177,6 +177,42 @@ private final class FakeStream: AudioInputStream {
     func close() { stop() }
 }
 
+private func testSignalHistory() {
+    let source = MeterWindow(capacityFrames:2)
+    func sample(_ magnitude: Float) -> [TrackMeter] {
+        var samples = [Float](repeating:0, count:64)
+        samples[1] = magnitude
+        samples.withUnsafeBufferPointer { _ = source.append(interleaved:$0) }
+        return source.consume()
+    }
+    let silence = sample(0)
+    let transient = sample(1)
+    var meter = SignalHistory()
+    check(meter.update([], at:0).isEmpty, "no stale data on empty packet")
+    let first = meter.update(transient,at:0)
+    check(first.count == 32 && first[0].active == false && first[0].crest == nil, "silence has no crest")
+    check(first[1].active && close(first[1].crest ?? 0,3.0103), "crest in dB")
+    check(first[1].peakHold == 0 && !first[1].repeatedPeaks, "single peak")
+    let quiet = sample(0.01)
+    let second = meter.update(quiet,at:0.1)
+    check(second[1].peakHold == 0 && second[1].active && !second[1].repeatedPeaks,"hold independent of current levels")
+    _ = meter.update(transient,at:0.2)
+    let third = meter.update(transient,at:0.3)
+    check(third[1].repeatedPeaks && !third[2].repeatedPeaks, "three hot windows in a second on one track")
+    for i in 4...15 { _ = meter.update(quiet,at:Double(i)*0.1) }
+    let short = meter.update(quiet,at:1.6)
+    check(!short[1].repeatedPeaks && short[1].peakHold == 0, "hot warning expires before hold")
+    for i in 17...110 { _ = meter.update(quiet,at:Double(i)*0.1) }
+    check(close(meter.update(quiet,at:11.1)[1].peakHold,-40), "hold expires after ten seconds")
+    _ = meter.update(transient,at:11.2)
+    check(meter.update(silence,at:12.1)[1].peakHold <= -119, "audio gap expires all history")
+    _ = meter.update(transient,at:12.2)
+    meter.reset()
+    check(meter.update(quiet,at:12.3)[1].peakHold < -39,"manual clear")
+    check(meter.update(Array(quiet.dropLast()),at:12.4).isEmpty,"invalid width resets")
+}
+
+testSignalHistory()
 testMetering()
 testStreamConfiguration()
 testInputs()

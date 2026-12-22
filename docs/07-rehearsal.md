@@ -13,19 +13,31 @@ Use this checklist during setup or rehearsal with the engineer. Print a copy to 
 - [ ] Verify the church has a current backup of the working setup. Record the active scene and any unsaved changes. Never recall a scene for discovery.
 - [ ] Identify the laptop’s command microphone. Confirm its audio and any Mac notifications cannot reach the main speakers.
 
-### Read and compare
+### First pass with v0.2.0
 
-- [ ] Check the model, firmware, mixer address, MIDI channel and completed initial sync. Confirm that connecting changed no control.
-- [ ] Compare inputs 1, 16, 17, 24, 25 and 32, stereo channels, mix masters, groups, effects and main output against the desk. Then verify the remaining channels.
-- [ ] Identify Main Keys, including both sides if stereo. Check its input source, processing, mute groups and which sends follow the room fader.
-- [ ] Match each programmed mix to its physical destination. Trace the sub feed, reverb and delay paths separately. Record any processing outside the Qu-32.
-- [ ] Check USB Audio tracks 1–18 and 19–32, especially 17–18. Identify the tap point and compare a brief signal on each used channel against the app and Logic.
-- [ ] Verify that moving a physical fader, adjusting a compressor and changing a mute are reflected accurately in the app.
+The physical mixer tab is read-only. Work during soundcheck, outside a service. A failed check is useful evidence. Stop if the existing audio, controller or recording becomes unstable. Close the preview connection and return to the normal setup. Leave the console patch, scenes and firmware alone.
 
-### Rehearse away from the service
+1. **Establish a baseline.** Run a short non-critical Logic recording and playback through the existing USB-B to USB-C connection. Check the project, monitor feeds and stream in their usual configuration.
+2. **Connect the desk.** Join the mixer’s local network through its rear Network port and the normal router or switch. Enter the desk’s private IPv4 address in **Qu-32** and select **Connect**. Grant local network access if prompted. Check model, firmware, MIDI channel and sync. No discovery scan or mix writes should occur. On a timeout, verify the address and whether another MIDI controller owns the connection. Leave an active controller alone.
+3. **Compare state.** In **Mixer** compare names, mutes and fader positions on CH 1, 16, 17, 24, 25 and 32, then the rest. Compare Main LR, Mix 1–4 and the three stereo mix masters. Confirm meter order using one source at a time. Dashes mean missing or unsupported values. Fader dB values between documented anchors are estimates.
+4. **Trace Main Keys.** Select the strip and open **Signal path**. Compare its source, processing switches, assignments, pre/post switches, DCA membership, monitor sends and possible stream paths. Check both sides if stereo. Note differences between the desk and preview. Input meters reflect the preamp even in the sends view. Inspect stereo inputs, FX, groups, downstream matrices, speaker processing and physical output sockets on the desk itself.
+5. **Verify USB.** Go to **USB audio**, select the Qu-32 and press **Start**. Grant input access if prompted. Check that Logic still records and plays back without changing device settings. Compare both USB patch pages and verify the actual signal on each used track, especially 17–18. Identify the tap point, including whether it is before or after processing. Use **Line check** and **Clear peaks** between signals. Do not repatch to make the numbers match.
+6. **Save evidence.** While USB is still active, go to **Qu-32 → Desk check → Copy report**. The report contains counts, firmware and MIDI channel. Add pass/fail observations for the steps below. Keep screenshots with private channel names, IPs, venue details, audio and profiles out of public issues. Save a confirmed label and optional USB note in **Qu-32 → Profile** only after comparing them at the desk.
 
-- [ ] Compare Logic alone with Logic and the assistant running together. Test starting and closing each app in both orders.
-- [ ] Test Mixing Station coexistence separately. If another app owns the connection, verify that the new app explains the conflict and leaves it untouched.
+### Finish the read-only session
+
+- [ ] Verify connecting, changing views and quitting the preview cause zero desk adjustments. Observe an authorized, routine physical fader move and mute change on an unused, isolated input during setup. Compare updates. Check processor in/out switches only where already being changed. Do not move controls carrying program audio for the test.
+- [ ] Compare Logic alone with Logic and the preview running together. Check recording **and** playback. Try both launch orders when the test session is idle. Leave the USB cable connected while Logic is active.
+- [ ] Check Mixing Station coexistence separately. Note which app connects first and any timeout or connection loss. Do not force a takeover.
+- [ ] Stop USB measurement and confirm meters clear. Disconnect only the preview’s network session. Verify unknown values replace old desk readings. Reconnect and verify fresh values without replaying actions.
+- [ ] In **Rehearsal → Voice**, choose a separate command mic, test with internet disconnected and play music at rehearsal level. Verify one response per hold, ambiguity handling and cancellation. Check the command mic stays out of the PA, stream and Logic. Commands can only affect the simulator.
+- [ ] Export the profile privately and import it on a second Mac in turn. Check mismatched names are flagged. Switching laptops must never recall a fader or scene. Repeat the Logic check.
+- [ ] Record any failed or missing observations under [#5](https://github.com/4rkooo/qu32-mac/issues/5) using counts and anonymized descriptions only. Stop here for v0.2.0.
+
+### Future two-way acceptance tests
+
+Run these only after the read-only session passes and a subsequent build supports the requested feature. Use an isolated destination with the engineer present. The first two-way trial is a single monitor send with readback and a manual override test.
+
 - [ ] Test the monitor example and a peak-control request with a musician playing. Request a 5 dB preamp reduction with Logic recording, idle and closed. Repeat for digital trim. Each time the app must show guidance and send no gain or trim change.
 - [ ] Request compression on a source that feeds the stream, on an isolated input and on an input with unknown routing. Only the verified isolated path may move automatically.
 - [ ] Verify that changing a room level never silently changes the livestream or monitors. Test a DCA fader and DCA mute separately on an isolated group.

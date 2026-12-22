@@ -2,6 +2,8 @@
 
 [Overview](../README.md) · [Previous](03-audio.md) · [Next](05-sharing.md)
 
+The v0.2.0 preview uses an on-device-only English speech request and a limited local command grammar. Only the simulator accepts commands. Speech tests use synthetic recognition events. The following design describes the intended live product.
+
 ## How the Mac app works
 
 Build a native macOS app in Swift, with SwiftUI for controls, an efficient meter renderer and a separate audio worker. Keep the mixer connection in one place. Manual controls, typed requests and spoken requests all go through the same hardware checks, with a smaller set of operations available by voice or text. The hardware remains usable if the app closes.

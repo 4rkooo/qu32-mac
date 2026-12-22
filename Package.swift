@@ -2,7 +2,7 @@
 import PackageDescription
 
 // Standalone test executables also work with Command Line Tools installations without XCTest.
-let modules = ["DeskKit", "MixCore", "QuLink", "QuAudio"]
+let modules = ["DeskKit", "MixCore", "QuLink", "QuAudio", "QuVoice"]
 let package = Package(
     name: "Qu32Mac",
     platforms: [.macOS(.v13)],

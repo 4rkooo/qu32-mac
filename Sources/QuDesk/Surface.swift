@@ -16,16 +16,66 @@ struct Surface: View {
                     USBView(model:model)
                 } else {
                     if !demo { connection(narrow) }
-                    destination(narrow)
-                    channels(frame.size.width)
-                    banks(narrow)
-                    if demo { commands(narrow) } else { monitorNote }
+                    navigation(narrow)
+                    workspace(frame.size.width, narrow)
+                    if demo { commands(narrow) }
+                    else if model.panel == .mixer { monitorNote }
                 }
             }
             .frame(width:frame.size.width,height:frame.size.height)
             .foregroundColor(.white)
             .background(Color.desk)
             .environment(\.colorScheme,.dark)
+        }
+    }
+
+    private func navigation(_ narrow: Bool) -> some View {
+        HStack(spacing:narrow ? 2 : 6) {
+            ForEach(model.panels, id:\.self) { panel in
+                let active = model.panel == panel
+                Button { model.show(panel) } label: {
+                    Text(panel.rawValue)
+                        .font(.system(size:narrow ? 12 : 13, weight:.semibold))
+                        .foregroundColor(active ? Color.focus : Color.mutedText)
+                        .padding(.horizontal,narrow ? 8 : 15).frame(height:30)
+                        .background(active ? Color.focus.opacity(0.12) : .clear).cornerRadius(5)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+            Spacer(minLength:0)
+            if !narrow {
+                Text(model.profile.name).foregroundColor(Color.mutedText).lineLimit(1)
+                Text(demo ? "SIMULATOR" : "READ ONLY")
+                    .font(.system(size:11,weight:.bold,design:.monospaced))
+                    .foregroundColor(demo ? Color.gold : Color.signal)
+                    .padding(.horizontal,10).frame(height:23)
+                    .background((demo ? Color.gold : Color.signal).opacity(0.1)).cornerRadius(5)
+            }
+        }.padding(.horizontal,10).frame(height:40).background(Color.panel.opacity(0.6))
+    }
+
+    @ViewBuilder private func workspace(_ width: CGFloat, _ narrow: Bool) -> some View {
+        switch model.panel {
+        case .mixer:
+            destination(narrow)
+            channels(width)
+            banks(narrow)
+        case .processing:
+            ProcessingView(processing:Binding(get:{ model.processing },set:model.updateProcessing),
+                           channel:state.channel,title:model.strip(state.channel).title,startAtInput:model.startAtInput)
+                .id("\(state.channel)-\(model.startAtInput)")
+            banks(narrow)
+        case .effects:
+            FXView(fx:Binding(get:{model.effects},set:model.updateEffects),
+                   channel:state.channel,title:model.strip(state.channel).title,mix:state.mix)
+            banks(narrow)
+        case .groups:
+            GroupsView(groups:Binding(get:{ model.groups },set:model.updateGroups), name:{ model.strip($0).title })
+        case .profile: ProfileView(model:model)
+        case .voice: VoicePanel(voice:model.voice)
+        case .history: HistoryPanel(model:model)
+        case .path: PathView(model:model)
+        case .check: DeskCheckView(model:model)
         }
     }
 
@@ -78,7 +128,7 @@ struct Surface: View {
         let name = model.busName(state.mix)
         return HStack(spacing:8) {
             Circle().fill(demo ? Color.gold : model.network.isSynced ? Color.signal : Color.mutedText).frame(width:7)
-            Text(demo ? "SIMULATOR" : "READ ONLY").font(.system(size:11,weight:.bold,design:.monospaced))
+            Text(narrow ? (demo ? "SIMULATOR" : "READ ONLY") : "INPUTS").font(.system(size:11,weight:.bold,design:.monospaced))
                 .foregroundColor(demo ? Color.gold : Color.signal)
             if !narrow {
                 Text(demo ? "Synthetic levels" : "Desk monitoring").font(.caption).foregroundColor(Color.mutedText)
@@ -152,7 +202,7 @@ struct Surface: View {
     private func commands(_ narrow: Bool) -> some View {
         VStack(alignment:.leading,spacing:8) {
             HStack(spacing:9) {
-                Image(systemName:"text.bubble").font(.title3).foregroundColor(Color.focus)
+                TalkControl(model:model, voice:model.voice, narrow:narrow)
                 TextField("Type a rehearsal command",text:$model.draft)
                     .textFieldStyle(.plain).font(.system(size:15))
                     .accessibilityLabel("Rehearsal command")
@@ -179,11 +229,11 @@ struct Surface: View {
         }.padding(12).background(Color.panel)
     }
     private var feedback: some View {
-        Text(model.notice).font(.system(size:13,weight:.medium)).foregroundColor(Color(rgb:0xb6dcf1))
+        RequestStatus(model:model,voice:model.voice).font(.system(size:13,weight:.medium)).foregroundColor(Color(rgb:0xb6dcf1))
             .lineLimit(2).fixedSize(horizontal:false,vertical:true).frame(minHeight:25)
     }
     private var monitorNote: some View {
-        Text("Monitor only  ·  Fader values are approximate. A dash means unknown. Meters show input or master levels.")
+        Text("Read only  ·  Approximate faders. A dash means unknown. Input meters always show post-preamp levels, even on sends.")
             .font(.caption).foregroundColor(Color.mutedText).padding(12).frame(maxWidth:.infinity).background(Color.panel)
     }
 }

@@ -10,6 +10,7 @@ public struct QuSnapshot: Equatable {
     public internal(set) var firmware: String?
     public internal(set) var midiChannel: Int?
     public internal(set) var names: [Int: String] = [:]
+    public internal(set) var paths: [Int: QuInputPath] = [:]
     public internal(set) var mutes: [Int: Bool] = [:]
     public internal(set) var rawFaders: [Int: UInt8] = [:]
     public internal(set) var faders: [Int: Double] = [:]

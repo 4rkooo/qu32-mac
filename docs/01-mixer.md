@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Next](02-hardware.md)
 
-The [current preview](../README.md) supports typed simulator requests and a compact window. The live workflow below is the release target.
+The [current preview](../README.md) supports typed and push-to-talk simulator requests, manual rehearsal panels, portable labels and a compact window. The live workflow below is the release target.
 
 ## Codex Voice with the mixer beside it
 
