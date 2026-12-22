@@ -133,6 +133,10 @@ public struct QuStream {
         case (3, 0x26):
             let id = parameter[0], kind = parameter[1], raw = parameter[2]
             parameter.removeAll(keepingCapacity: true)
+            if let ch = Self.input(id) {
+                var path = snapshot.paths[ch] ?? QuInputPath()
+                if path.apply(kind: kind, data: raw, index: value) { snapshot.paths[ch] = path }
+            }
             if kind == 0x17 && value == 7 {
                 if let ch = Self.input(id) {
                     snapshot.rawFaders[ch] = raw
