@@ -25,7 +25,21 @@ public final class QuLinkClient {
             finish("Enter the Qu-32’s private IPv4 address.")
             return
         }
-        let connection = NWConnection(host: .ipv4(ip), port: 51325, using: .tcp)
+        connect(NWConnection(host: .ipv4(ip), port: 51325, using: .tcp))
+    }
+
+    #if QU_TESTING
+    /// Only the TCP integration harness can select a port, and only on loopback.
+    public func connectToLoopback(port: NWEndpoint.Port) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        reset()
+        let parameters = NWParameters.tcp
+        parameters.requiredInterfaceType = .loopback
+        connect(NWConnection(host: .ipv4(.loopback), port: port, using: parameters))
+    }
+    #endif
+
+    private func connect(_ connection: NWConnection) {
         socket = connection
         began = now
         lastRead = began
