@@ -25,6 +25,7 @@ public struct AudioSnapshot {
     public internal(set) var pendingUID: String?
     public internal(set) var activeUID: String?
     public internal(set) var status = "USB idle"
+    public internal(set) var summaries: [SignalSummary] = []
     public internal(set) var meters: [TrackMeter] = []
     public init() {}
 }
@@ -52,6 +53,14 @@ public final class QuAudioMonitor {
     private var lastPacket = 0.0
     private var lastDeviceCheck = 0.0
     private var measuring = false
+    private var history = SignalHistory()
+
+    public func clearPeaks() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        history.reset()
+        state.summaries = []
+        publish()
+    }
 
     public init(driver: AudioInputDriver) { self.driver = driver }
 
@@ -156,11 +165,14 @@ public final class QuAudioMonitor {
             lastPacket = now
             state.status = "32 tracks · 48 kHz"
             state.meters = meters
+            state.summaries = history.update(meters,at:now)
         } else if now - lastPacket > 1.5 {
             finish("USB audio stopped. Check connection.")
             return
         } else if now - lastPacket > 0.3 {
             state.status = "USB signal unavailable"
+            history.reset()
+            state.summaries = []
             state.meters = []
         } else {
             return
@@ -177,6 +189,8 @@ public final class QuAudioMonitor {
         measuring = false
         state.pendingUID = nil
         state.activeUID = nil
+        history.reset()
+        state.summaries = []
         state.meters = []
     }
 
