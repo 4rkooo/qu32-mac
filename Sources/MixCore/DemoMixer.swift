@@ -18,10 +18,15 @@ public final class DemoMixer {
     private var context: Send?
     private enum Restore {
         case level(Send, Double)
-        case mute(Int?, Bool)
+        case mute(Int, Bool)
+        case group(Int, Bool)
     }
     private var history: [Restore] = []
-    private var bandMuted = false
+    public private(set) var groups = RehearsalGroups()
+    public func setGroups(_ value: RehearsalGroups) {
+        groups = value
+        manualEdit()
+    }
     private var manualOverride = false
     private var gainQuestion: Int?
     private var contextTime = 0.0
@@ -63,7 +68,7 @@ public final class DemoMixer {
     }
 
     public func mutedByDCA(_ channel: Int) -> Bool {
-        bandMuted && (1...5).contains(channel)
+        groups.mutedBy(channel) != nil
     }
 
     public func muted(_ channel: Int, mix: Int = 0) -> Bool {
@@ -85,6 +90,9 @@ public final class DemoMixer {
         let previous = fresh ? context : nil
         let gain = fresh ? gainQuestion : nil
         stop()
+        if let group = groups.request(text) {
+            return changeGroup(group.slot, group.muted)
+        }
         if let gain, let ch = RehearsalRequest.channel(text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)) {
             return explainGain(ch, amount: gain)
         }
@@ -98,7 +106,7 @@ public final class DemoMixer {
             contextTime = now
             return "Which input? Gain stays manual."
         case .mute(let channel, let state):
-            return changeMute(channel, state)
+            return channel.map { changeMute($0, state) } ?? changeGroup(1, state)
         case .set(let target, let value):
             return adjust(target, by: value - level(target.channel, mix:target.mix))
         case .followUp(let delta):
@@ -124,23 +132,23 @@ public final class DemoMixer {
         return "\(name(input)) · Demo gain \(values) dB. Gain is manual. Nothing moved."
     }
 
-    private func changeMute(_ ch: Int?, _ value: Bool, restoring: Bool = false) -> String {
-        let old: Bool
-        let label: String
-        if let ch {
-            if bandMuted && ch <= 5 && !value && !restoring { return "Band DCA is muted. The group stays muted." }
-            let key = Send(channel:ch,mix:0)
-            old = mutes.contains(key)
-            if value { mutes.insert(key) } else { mutes.remove(key) }
-            lastChannel = ch
-            label = name(ch)
-        } else {
-            old = bandMuted
-            bandMuted = value
-            label = "Band DCA (1–5)"
+    private func changeGroup(_ slot: Int, _ value: Bool, restoring: Bool = false) -> String {
+        guard let group = groups.slots[slot] else { return "DCA is unassigned." }
+        if !restoring && group.muted != value { history.append(.group(slot,group.muted)) }
+        groups.setMuted(value, slot:slot)
+        return group.name + " DCA" + (value ? " muted" : " unmuted") + " · all demo mixes."
+    }
+
+    private func changeMute(_ ch: Int, _ value: Bool, restoring: Bool = false) -> String {
+        if let group = groups.mutedBy(ch), !value && !restoring {
+            return group.name + " DCA is muted. The group stays muted."
         }
+        let key = Send(channel:ch,mix:0)
+        let old = mutes.contains(key)
+        if value { mutes.insert(key) } else { mutes.remove(key) }
+        lastChannel = ch
         if !restoring && old != value { history.append(.mute(ch,old)) }
-        return label + (value ? " muted" : " unmuted") + " · all demo mixes."
+        return name(ch) + (value ? " muted" : " unmuted") + " · all demo mixes."
     }
 
     private func permits(_ target: Send, _ delta: Double) -> Bool {
@@ -185,6 +193,9 @@ public final class DemoMixer {
             guard lastChannel != nil else { return reply }
             history.removeLast()
             return "Restored " + reply
+        case .group(let slot,let value):
+            history.removeLast()
+            return "Restored " + changeGroup(slot,value,restoring:true)
         case .mute(let channel,let value):
             history.removeLast()
             return "Restored " + changeMute(channel,value,restoring:true)
