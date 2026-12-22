@@ -7,7 +7,7 @@ import QuVoice
 
 enum DeskPanel: String, CaseIterable {
     case mixer = "Mixer", processing = "Processing", profile = "Profile"
-    case groups = "DCAs", voice = "Voice", history = "History", path = "Signal path", check = "Desk check"
+    case effects = "FX", groups = "DCAs", voice = "Voice", history = "History", path = "Signal path", check = "Desk check"
 }
 
 struct CommandRecord: Identifiable {
@@ -39,7 +39,7 @@ final class WindowModel: ObservableObject {
     var processing: InputProcessing { settings[selection.channel] ?? InputProcessing() }
     var report: DeskReport { DeskReport(snapshot:network, audio:audio, profile:profile) }
     var panels: [DeskPanel] {
-        selection.permitsEditing ? [.mixer, .processing, .groups, .profile, .voice, .history] : [.mixer, .path, .profile, .check]
+        selection.permitsEditing ? [.mixer, .processing, .effects, .groups, .profile, .voice, .history] : [.mixer, .path, .profile, .check]
     }
     private var desk = DemoMixer()
     private let link: QuLinkClient
@@ -88,6 +88,15 @@ final class WindowModel: ObservableObject {
         settings[selection.channel] = value
         desk.invalidateHistory()
         notice = "CH \(selection.channel) · Manual settings in rehearsal only."
+    }
+
+    @Published private(set) var effects = RehearsalFX()
+    func updateEffects(_ value: RehearsalFX) {
+        guard selection.permitsEditing else { return }
+        voice.cancel()
+        effects = value
+        desk.invalidateHistory()
+        notice = "FX updated in rehearsal only."
     }
 
     var groups: RehearsalGroups { desk.groups }
@@ -191,6 +200,7 @@ final class WindowModel: ObservableObject {
         voice.cancel()
         history.removeAll()
         settings.removeAll()
+        effects = RehearsalFX()
         panel = .mixer
         startAtInput = false
         desk = DemoMixer()
@@ -208,6 +218,7 @@ final class WindowModel: ObservableObject {
         guard selection.mode == .usb, audio.pendingUID == nil, audio.activeUID == nil else { return }
         monitor.start(uid:uid)
     }
+    func clearPeaks() { monitor.clearPeaks() }
     func stopAudio() { monitor.stop() }
     func close() { voice.cancel(); link.stop(); monitor.stop() }
 

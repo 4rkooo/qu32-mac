@@ -65,6 +65,10 @@ struct Surface: View {
                            channel:state.channel,title:model.strip(state.channel).title,startAtInput:model.startAtInput)
                 .id("\(state.channel)-\(model.startAtInput)")
             banks(narrow)
+        case .effects:
+            FXView(fx:Binding(get:{model.effects},set:model.updateEffects),
+                   channel:state.channel,title:model.strip(state.channel).title,mix:state.mix)
+            banks(narrow)
         case .groups:
             GroupsView(groups:Binding(get:{ model.groups },set:model.updateGroups), name:{ model.strip($0).title })
         case .profile: ProfileView(model:model)
@@ -229,7 +233,7 @@ struct Surface: View {
             .lineLimit(2).fixedSize(horizontal:false,vertical:true).frame(minHeight:25)
     }
     private var monitorNote: some View {
-        Text("Monitor only  ·  Fader values are approximate. A dash means unknown. Meters show input or master levels.")
+        Text("Read only  ·  Approximate faders. A dash means unknown. Input meters always show post-preamp levels, even on sends.")
             .font(.caption).foregroundColor(Color.mutedText).padding(12).frame(maxWidth:.infinity).background(Color.panel)
     }
 }
