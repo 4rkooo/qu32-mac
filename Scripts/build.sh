@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 out="$PWD/.build/local"
 mkdir -p "$out"
 flags=(-target arm64-apple-macosx13.0 -swift-version 5 -module-cache-path "$out/cache" -I "$out" -L "$out")
-modules=(DeskKit MixCore QuLink QuAudio)
+modules=(DeskKit MixCore QuLink QuAudio QuVoice)
 libs=()
 for m in "${modules[@]}"; do
     src=(Sources/"$m"/*.swift)

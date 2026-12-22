@@ -1,5 +1,6 @@
 import Foundation
 import DeskKit
+import MixCore
 import QuLink
 import QuAudio
 
@@ -65,3 +66,82 @@ stub.reply = nil
 usb.startAudio()
 precondition(stub.reply == nil)
 print("Window passed • leaving USB cancels pending input")
+
+// Only file-backed tests get a storage URL. All other windows are memory-only.
+let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+let store = ProfileStore(directory: scratch)
+let rehearsal = WindowModel(profileStore: store)
+var config = ChurchProfile()
+config.name = "Rehearsal A"
+config.inputs[4] = ProfileEntry(nickname:"Grand Piano", observedName:"Main Keys", usbTrack: 14)
+config.mixes[2] = ProfileEntry(nickname:"Stage Left", observedName:"Drummer")
+try rehearsal.apply(profile: config)
+let handoff = scratch.appendingPathComponent("transfer.qu32profile")
+try store.export(config, to:handoff)
+precondition(tryLoad(handoff) == config)
+func tryLoad(_ url:URL) -> ChurchProfile? { try? ProfileStore.read(url) }
+rehearsal.ask("More Grand Piano in Stage Left")
+precondition(rehearsal.strip(4).db == -9.5 && rehearsal.selection.mix == 2)
+precondition(rehearsal.strip(4).title == "Grand Piano" && rehearsal.busName(2) == "Stage Left")
+let second = WindowModel(profileStore:store)
+precondition(second.profile == config && second.strip(4).db == -8)
+second.pick(mix:2)
+precondition(second.strip(4).db == -10)
+config.name = "Rehearsal B"
+try rehearsal.apply(profile: config)
+precondition(tryLoad(store.backupURL)?.name == "Rehearsal A")
+config.inputs[4]?.observedName = "Old label"
+try rehearsal.apply(profile:config)
+precondition(rehearsal.strip(4).title == "Main Keys")
+rehearsal.ask("More Grand Piano in Stage Left")
+precondition(rehearsal.strip(4).db == -9.5)
+var invalid = config
+invalid.inputs[34] = config.inputs[4]
+do { try rehearsal.apply(profile: invalid); fatalError("invalid profile saved") } catch {}
+precondition(rehearsal.profile == config && tryLoad(store.fileURL) == config)
+try Data(repeating:0,count:ChurchProfile.maxBytes + 1).write(to:handoff)
+precondition(tryLoad(handoff) == nil)
+try FileManager.default.removeItem(at:scratch)
+print("Window passed • handoff, stale labels, file size, backup and no recalled faders")
+
+let tools = WindowModel()
+tools.show(.processing)
+var settings = tools.processing
+settings.preampGain = 35
+settings.compressorEnabled = true
+tools.updateProcessing(settings)
+tools.focus(3)
+precondition(tools.processing.preampGain == 30 && !tools.processing.compressorEnabled)
+tools.focus(4)
+tools.ask("Lower Main Keys input gain by 5 dB")
+precondition(tools.processing.preampGain == 35 && tools.notice.contains("+30"))
+precondition(tools.panel == .processing && tools.startAtInput)
+let originalGain = tools.processing
+tools.ask("The main keys are too loud, adjust the compressor")
+precondition(tools.processing == originalGain && tools.strip(4).db == -8)
+tools.ask("More Main Keys in Mix 2")
+precondition(tools.panel == .mixer && tools.strip(4).db == -9.5)
+tools.pick(mode:.monitor)
+tools.show(.processing)
+precondition(tools.panel != .processing)
+tools.ask("Unmute Pastor")
+precondition(tools.strip(4).db == nil && tools.strip(4).peak == nil)
+tools.pick(mode:.rehearsal)
+tools.reset()
+precondition(tools.processing == InputProcessing() && tools.history.isEmpty)
+print("Window passed • per-channel settings, protected guidance and session reset")
+
+var simulated = QuStream()
+let sys: [UInt8] = [0xf0,0,0,0x1a,0x50,0x11,1,0,0]
+simulated.receive(sys + [0x11,3,1,99,0xf7])
+simulated.receive(sys + [2,0x23] + Array("Private".utf8) + [0xf7])
+simulated.receive([0xb0,99,0x23,98,0x17,6,0x62,38,7])
+let pending = DeskReport(snapshot:simulated.snapshot, audio:AudioSnapshot(), profile:config)
+precondition(pending.inputCount == 0 && !pending.synced)
+simulated.receive(sys + [0x14,0xf7])
+let report = DeskReport(snapshot:simulated.snapshot, audio:AudioSnapshot(), profile:config)
+precondition(report.inputCount == 1 && report.missingLabels == 31 && report.synced)
+precondition(!report.text.contains("Private") && !report.text.contains(config.name))
+precondition(report.text.contains("1.99") && report.text.contains("1 / 32"))
+precondition(report.conflicts.count == 2 && report.usbTracks == 0)
+print("Desk report passed • label privacy, partial sync and missing USB")

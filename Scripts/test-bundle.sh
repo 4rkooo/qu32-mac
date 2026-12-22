@@ -6,7 +6,7 @@ info="$app/Contents/Info.plist"
 plutil -lint "$info"
 read_key() { plutil -extract "$1" raw -o - "$info"; }
 [[ "$(read_key CFBundleIdentifier)" == "com.4rkooo.qu32mac" ]]
-[[ -n "$(read_key NSMicrophoneUsageDescription)" && -n "$(read_key NSLocalNetworkUsageDescription)" ]]
+[[ -n "$(read_key NSSpeechRecognitionUsageDescription)" && -n "$(read_key NSMicrophoneUsageDescription)" && -n "$(read_key NSLocalNetworkUsageDescription)" ]]
 exe="$app/Contents/MacOS/$(read_key CFBundleExecutable)"
 [[ -x "$exe" ]]
 lipo "$exe" -verify_arch arm64

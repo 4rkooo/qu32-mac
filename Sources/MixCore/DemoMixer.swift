@@ -6,6 +6,9 @@ import Foundation
 public final class DemoMixer {
     public private(set) var lastChannel: Int?
     public private(set) var lastMix: Int?
+    public private(set) var lastGainRequest: Int?
+    public var gainForGuidance: (Int) -> Double = { _ in 30 }
+    public func invalidateHistory() { manualEdit() }
 
     private static let firstBank = ["Master", "Kick", "Snare", "Bass", "Main Keys",
                                     "Guitar", "Lead", "Vocal 2", "Pastor"]
@@ -112,7 +115,13 @@ public final class DemoMixer {
 
     private func explainGain(_ input: Int, amount: Int) -> String {
         lastChannel = input
-        return "\(name(input)) · Demo gain +30 → +\(30 - amount) dB. Gain is manual. Nothing moved."
+        lastGainRequest = input
+        let current = gainForGuidance(input)
+        guard (-5...60).contains(current - Double(amount)) else {
+            return "\(name(input)) · Outside the gain range. Gain stays manual."
+        }
+        let values = String(format: "%+.1f → %+.1f", current, current - Double(amount))
+        return "\(name(input)) · Demo gain \(values) dB. Gain is manual. Nothing moved."
     }
 
     private func changeMute(_ ch: Int?, _ value: Bool, restoring: Bool = false) -> String {
@@ -185,6 +194,7 @@ public final class DemoMixer {
     public func stop() {
         lastChannel = nil
         lastMix = nil
+        lastGainRequest = nil
         context = nil
         gainQuestion = nil
     }
