@@ -118,6 +118,10 @@ public final class VoiceController: ObservableObject {
                 guard allowed else { self.stop("Microphone access denied. Check System Settings."); return }
                 self.refresh()
                 guard token == self.generation else { return }
+                guard self.driver.offlineAvailable else {
+                    self.stop("English offline recognition unavailable. Use typing.")
+                    return
+                }
                 self.phase = .starting
                 self.status = "Starting microphone…"
                 self.stream = self.driver.makeStream(uid: self.selectedUID) { [weak self] event in

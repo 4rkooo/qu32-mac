@@ -1,5 +1,6 @@
 import Foundation
 import CoreAudio
+import Speech
 @_spi(Testing) import QuVoice
 
 private var count = 0
@@ -167,6 +168,27 @@ do {
     let stream = press(voice, driver)
     RunLoop.main.run(until: Date().addingTimeInterval(0.08))
     check(!voice.isBusy && stream?.stops == 1, "Timeout stops an abandoned hold")
+}
+do {
+    // Construct a request without connecting to Speech, opening a mic or asking for permissions.
+    let request = VoiceController.offlineRequest()
+    check(request.requiresOnDeviceRecognition, "Speech may never fall back to the network")
+    check(!request.shouldReportPartialResults, "Only terminal transcripts")
+    check(request.taskHint == .dictation, "Natural English utterances")
+    let driver = FakeVoice()
+    let voice = ready(driver)
+    voice.begin()
+    driver.speech.last?(true)
+    driver.offlineAvailable = false
+    driver.microphone.last?(true)
+    check(driver.streams.isEmpty && !voice.isBusy, "Local capability lost during access requests")
+    driver.offlineAvailable = true
+    voice.begin()
+    driver.speech.last?(true)
+    driver.microphone.last?(true)
+    voice.end()
+    driver.streams.last?.send(.listening)
+    check(!voice.isBusy && driver.streams.last?.stops == 1, "Release cancels delayed start")
 }
 if failures > 0 { print("QuVoice failed \(failures) of \(count) checks"); exit(1) }
 print("QuVoice passed \(count) checks using fakes")
