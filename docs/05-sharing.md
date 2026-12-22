@@ -6,6 +6,10 @@
 
 Each engineer gets the same installable Mac app and a portable church profile. Only one Mac needs to be connected at a time. These requirements apply to the standalone app. No cloud account, paid inference service, shared server or permanently running church computer is required.
 
+### Current preview
+
+The v0.2.0 editor transfers a versioned Qu-32 label map, optional USB numbers and notes. Import compares the current labels, flags conflicts and requires an explicit choice to replace local metadata. Saved labels never authorize a live action. Use the controls in **Qu-32 → Profile** with an identified desk for real labels. Rehearsal labels belong to a fictional layout. The broader handoff below is the release target.
+
 ### Handoff between engineers
 
 1. On the first Mac, export a versioned profile after a successful rehearsal. Include the desk model, layout checks, friendly names, programmed mix assignments, stereo pairs, USB track notes, operating limits and custom channel banks.

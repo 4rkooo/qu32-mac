@@ -27,7 +27,7 @@ All targets above are proposed test criteria. No hardware compatibility, timing 
 
 ## Development and version control
 
-The private [4rkooo/qu32-mac repository](https://github.com/4rkooo/qu32-mac) tracks the [preview build](../README.md) and [sprint issues](https://github.com/4rkooo/qu32-mac/issues/12). Keep the main branch runnable. Give each change a focused branch, a small commit history and a pull request with the relevant tests. Keep local church data out of source control.
+The public [4rkooo/qu32-mac repository](https://github.com/4rkooo/qu32-mac) tracks the [preview build](../README.md) and [sprint issues](https://github.com/4rkooo/qu32-mac/issues/12). Keep the main branch runnable. Give each change a focused branch, a small commit history and a pull request with the relevant tests. Keep local church data out of source control.
 
 - **Planned repository contents.** Native Mac app, mixer protocol module, audio analyzer, language and command engine, simulator, synthetic fixtures, profile schema, coverage table, setup guide and release notes.
 - **Local only.** Recordings, real channel lists, church profiles, Logic projects, transcripts, logs, network details, signing credentials and private keys. Use fake names and synthetic audio in tests. Keep model weights out of normal Git history and pin the allowed distribution versions.
@@ -35,7 +35,7 @@ The private [4rkooo/qu32-mac repository](https://github.com/4rkooo/qu32-mac) tra
 - **Every change.** Build for Apple silicon. Run automated tests for protocol conversion, state synchronization, routing and protected operations. Test duplicate commands, stale values, Undo and profile migration. Run real-time audio tests on a Mac separately from simulated tests.
 - **Releases.** Tag reproducible builds, document supported firmware and macOS versions, package licensed model assets and publish the installer with checksums and release notes. Keep the previous working release available. Save a profile backup before migrating its format.
 
-Proposed milestones are **v0.1** for read-only state and USB analysis, **v0.2** for two-way mixer controls, **v0.3** for offline voice, language and the optional Codex side window, **v0.4** for full coverage review and Mac handoff, then **v1.0** after the rehearsal tests pass. Version labels describe future builds.
+**v0.2.0** is a read-only preview. The [hardware session](07-rehearsal.md) gates any two-way control. Later milestones cover an isolated send, verified control coverage, offline speech in a live environment and signed Mac handoff. Reserve v1.0 for a release that passes the full rehearsal.
 
 ---
 
